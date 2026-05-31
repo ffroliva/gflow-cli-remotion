@@ -24,6 +24,11 @@ import {
   useCurrentFrame,
 } from "remotion";
 import { z } from "zod";
+import {
+  defaultPipelineHook,
+  pipelineHooks,
+  type PipelineHook,
+} from "../../../types/pipeline-hooks";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -87,6 +92,8 @@ export const fullPipelineSchema = z.object({
   i2iFile: z.string(),
   /** Filename of the i2v result video. */
   i2vFile: z.string(),
+  /** Hook ID selecting the copy/narrative variant. Defaults to "linkedin". */
+  hookId: z.string().default("linkedin"),
 });
 
 export type FullPipelineProps = z.infer<typeof fullPipelineSchema>;
@@ -236,18 +243,22 @@ const ImageReveal: React.FC<{
 const ComparisonReveal: React.FC<{
   leftSrc: string;
   rightSrc: string;
-}> = ({ leftSrc, rightSrc }) => {
+  leftLabel?: string;
+  rightLabel?: string;
+}> = ({ leftSrc, rightSrc, leftLabel = "INITIAL FRAME · t2i", rightLabel = "END FRAME · i2i" }) => {
   const f = useCurrentFrame();
   const opacity = interpolate(f, [0, 20], [0, 1], CLAMP);
   const leftX = interpolate(f, [0, 28], [-80, 0], CLAMP);
   const rightX = interpolate(f, [0, 28], [80, 0], CLAMP);
-  const IMG_H = CANVAS_H - 160; // 920px
-  const IMG_W = Math.round((IMG_H * 9) / 16); // 517px
+  // Images are portrait 9:16. Leave 160px vertical padding for labels + margins.
+  const IMG_H = CANVAS_H - 200; // 880px
+  const IMG_W = Math.round((IMG_H * 9) / 16); // 495px — two fit in 1920 with gaps
   return (
     <AbsoluteFill
       style={{
         background: COLORS.bgDark,
         display: "flex",
+        flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
         gap: 56,
@@ -287,7 +298,7 @@ const ComparisonReveal: React.FC<{
             letterSpacing: 3,
           }}
         >
-          INITIAL FRAME · t2i
+          {leftLabel}
         </div>
       </div>
 
@@ -338,7 +349,7 @@ const ComparisonReveal: React.FC<{
             letterSpacing: 3,
           }}
         >
-          END FRAME · i2i
+          {rightLabel}
         </div>
       </div>
     </AbsoluteFill>
@@ -346,7 +357,10 @@ const ComparisonReveal: React.FC<{
 };
 
 /** Portrait i2v video with blurred background fill + centered clean playback. */
-const VideoReveal: React.FC<{ src: string }> = ({ src }) => {
+const VideoReveal: React.FC<{
+  src: string;
+  revealLabel?: string;
+}> = ({ src, revealLabel = "GENERATED VIDEO · Veo fast · 8s · start+end frame interpolation" }) => {
   const f = useCurrentFrame();
   const opacity = interpolate(f, [0, FADE_F], [0, 1], CLAMP);
   return (
@@ -393,7 +407,7 @@ const VideoReveal: React.FC<{ src: string }> = ({ src }) => {
             letterSpacing: 3,
           }}
         >
-          GENERATED VIDEO · Veo fast · 8s · start+end frame interpolation
+          {revealLabel}
         </div>
       </div>
     </AbsoluteFill>
@@ -402,7 +416,7 @@ const VideoReveal: React.FC<{ src: string }> = ({ src }) => {
 
 // ─── Intro card ───────────────────────────────────────────────────────────────
 
-const Intro: React.FC = () => {
+const Intro: React.FC<{ hook: PipelineHook }> = ({ hook }) => {
   const f = useCurrentFrame();
   const opacity = interpolate(f, [0, 18], [0, 1], CLAMP);
   return (
@@ -428,26 +442,33 @@ const Intro: React.FC = () => {
       >
         gflow
       </div>
+      {/* Variant headline — newlines render as line breaks */}
+      {hook.title.split("\n").map((line, i) => (
+        <div
+          key={i}
+          style={{
+            color: COLORS.terminalText,
+            fontFamily: TERMINAL_FONT,
+            fontSize: 42,
+            fontWeight: 700,
+            letterSpacing: 2,
+            textAlign: "center",
+            lineHeight: 1.2,
+          }}
+        >
+          {line}
+        </div>
+      ))}
       <div
         style={{
           color: COLORS.subtle,
           fontFamily: TERMINAL_FONT,
           fontSize: 28,
           letterSpacing: 2,
+          marginTop: 8,
         }}
       >
-        run Google Flow from your terminal
-      </div>
-      <div
-        style={{
-          color: COLORS.terminalText,
-          fontFamily: TERMINAL_FONT,
-          fontSize: 34,
-          marginTop: 14,
-          letterSpacing: 1,
-        }}
-      >
-        text-to-image → image-to-image → image-to-video
+        {hook.subtitle}
       </div>
     </AbsoluteFill>
   );
@@ -461,7 +482,10 @@ const Intro: React.FC = () => {
  * is stopped) before the next act begins — prevents ghost audio/decode overlap.
  */
 
-const Act1: React.FC<{ t2iFile: string }> = ({ t2iFile }) => {
+const Act1: React.FC<{ t2iFile: string; copy: PipelineHook["act1"] }> = ({
+  t2iFile,
+  copy,
+}) => {
   const f = useCurrentFrame();
   const actIn = interpolate(f, [0, 12], [0, 1], CLAMP);
   const browserOut = interpolate(f, [A1_BROWSER_F - FADE_F, A1_BROWSER_F], [1, 0], CLAMP);
@@ -474,8 +498,8 @@ const Act1: React.FC<{ t2iFile: string }> = ({ t2iFile }) => {
         <AbsoluteFill style={{ opacity: actIn * browserOut }}>
           <BrowserPanel
             segFile="seg-act1-t2i.mp4"
-            phaseLabel="① text-to-image"
-            command={'gflow image t2i "stickman waking at dawn" --model nano-pro'}
+            phaseLabel={copy.phaseLabel}
+            command={copy.command}
           />
         </AbsoluteFill>
       </Sequence>
@@ -484,8 +508,8 @@ const Act1: React.FC<{ t2iFile: string }> = ({ t2iFile }) => {
         <AbsoluteFill style={{ opacity: revealIn }}>
           <ImageReveal
             src={staticFile(t2iFile)}
-            label="Text to Image ✓"
-            sublabel="Imagen 3 · nano-pro · 9:16 portrait"
+            label={copy.revealLabel}
+            sublabel={copy.revealSub}
           />
         </AbsoluteFill>
       </Sequence>
@@ -493,10 +517,11 @@ const Act1: React.FC<{ t2iFile: string }> = ({ t2iFile }) => {
   );
 };
 
-const Act2: React.FC<{ t2iFile: string; i2iFile: string }> = ({
-  t2iFile,
-  i2iFile,
-}) => {
+const Act2: React.FC<{
+  t2iFile: string;
+  i2iFile: string;
+  copy: PipelineHook["act2"];
+}> = ({ t2iFile, i2iFile, copy }) => {
   const f = useCurrentFrame();
   const actIn = interpolate(f, [0, 12], [0, 1], CLAMP);
   const browserOut = interpolate(f, [A2_BROWSER_F - FADE_F, A2_BROWSER_F], [1, 0], CLAMP);
@@ -508,10 +533,8 @@ const Act2: React.FC<{ t2iFile: string; i2iFile: string }> = ({
         <AbsoluteFill style={{ opacity: actIn * browserOut }}>
           <BrowserPanel
             segFile="seg-act2-i2i.mp4"
-            phaseLabel="② image-to-image"
-            command={
-              'gflow image i2i "stickman at golden sunrise" --ref t2i.jpg'
-            }
+            phaseLabel={copy.phaseLabel}
+            command={copy.command}
           />
         </AbsoluteFill>
       </Sequence>
@@ -521,6 +544,8 @@ const Act2: React.FC<{ t2iFile: string; i2iFile: string }> = ({
           <ComparisonReveal
             leftSrc={staticFile(t2iFile)}
             rightSrc={staticFile(i2iFile)}
+            leftLabel={copy.leftLabel}
+            rightLabel={copy.rightLabel}
           />
         </AbsoluteFill>
       </Sequence>
@@ -528,7 +553,10 @@ const Act2: React.FC<{ t2iFile: string; i2iFile: string }> = ({
   );
 };
 
-const Act3: React.FC<{ i2vFile: string }> = ({ i2vFile }) => {
+const Act3: React.FC<{ i2vFile: string; copy: PipelineHook["act3"] }> = ({
+  i2vFile,
+  copy,
+}) => {
   const f = useCurrentFrame();
   const actIn = interpolate(f, [0, 12], [0, 1], CLAMP);
   const browserOut = interpolate(f, [A3_BROWSER_F - FADE_F, A3_BROWSER_F], [1, 0], CLAMP);
@@ -540,10 +568,8 @@ const Act3: React.FC<{ i2vFile: string }> = ({ i2vFile }) => {
         <AbsoluteFill style={{ opacity: actIn * browserOut }}>
           <BrowserPanel
             segFile="seg-act3-i2v.mp4"
-            phaseLabel="③ image-to-video"
-            command={
-              'gflow video i2v t2i.jpg "stickman rises..." --end-image i2i.jpg --model veo-fast'
-            }
+            phaseLabel={copy.phaseLabel}
+            command={copy.command}
           />
         </AbsoluteFill>
       </Sequence>
@@ -556,7 +582,7 @@ const Act3: React.FC<{ i2vFile: string }> = ({ i2vFile }) => {
         durationInFrames={A3_VIDEO_F + A3_HOLD_F + FADE_F}
       >
         <AbsoluteFill style={{ opacity: revealIn }}>
-          <VideoReveal src={staticFile(i2vFile)} />
+          <VideoReveal src={staticFile(i2vFile)} revealLabel={copy.revealLabel} />
         </AbsoluteFill>
       </Sequence>
     </>
@@ -569,7 +595,10 @@ export const FullPipelinePromo: React.FC<FullPipelineProps> = ({
   t2iFile,
   i2iFile,
   i2vFile,
+  hookId,
 }) => {
+  const hook =
+    pipelineHooks.find((h) => h.id === hookId) ?? defaultPipelineHook;
   const A1_START = INTRO_F;
   const A2_START = A1_START + A1_F;
   const A3_START = A2_START + A2_F;
@@ -577,16 +606,16 @@ export const FullPipelinePromo: React.FC<FullPipelineProps> = ({
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       <Sequence from={0} durationInFrames={INTRO_F}>
-        <Intro />
+        <Intro hook={hook} />
       </Sequence>
       <Sequence from={A1_START} durationInFrames={A1_F}>
-        <Act1 t2iFile={t2iFile} />
+        <Act1 t2iFile={t2iFile} copy={hook.act1} />
       </Sequence>
       <Sequence from={A2_START} durationInFrames={A2_F}>
-        <Act2 t2iFile={t2iFile} i2iFile={i2iFile} />
+        <Act2 t2iFile={t2iFile} i2iFile={i2iFile} copy={hook.act2} />
       </Sequence>
       <Sequence from={A3_START} durationInFrames={A3_F}>
-        <Act3 i2vFile={i2vFile} />
+        <Act3 i2vFile={i2vFile} copy={hook.act3} />
       </Sequence>
     </AbsoluteFill>
   );

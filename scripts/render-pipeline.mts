@@ -1,17 +1,18 @@
 #!/usr/bin/env tsx
 /**
- * Render the FullPipelinePromo composition for a given run.
+ * Render all FullPipeline A/B variant compositions for a given run.
  *
  * Pre-requisite: the three speed-ramped OBS segments must be present in the
  * runDir. They are extracted automatically if missing (requires ffmpeg).
  *
- *   seg-act1-t2i.mp4   — t=22-44s of master.mp4 at 11/6x  → 12s/360f
- *   seg-act2-i2i.mp4   — t=70-98s at 7/3x                 → 12s/360f
- *   seg-act3-i2v.mp4   — t=126-156s at 5/2x               → 12s/360f
+ *   seg-act1-t2i.mp4   — browser capture for the t2i act   (12s / 360f)
+ *   seg-act2-i2i.mp4   — browser capture for the i2i act   (12s / 360f)
+ *   seg-act3-i2v.mp4   — browser capture for the i2v act   (12s / 360f)
  *
  * Usage:
- *   pnpm tsx scripts/render-pipeline.mts                        # full render
- *   pnpm tsx scripts/render-pipeline.mts --run-id 2026-05-31-pipeline-002
+ *   pnpm tsx scripts/render-pipeline.mts                        # all 4 variants
+ *   pnpm tsx scripts/render-pipeline.mts --run-id 2026-05-31-spark-rec-001
+ *   pnpm tsx scripts/render-pipeline.mts --hook linkedin        # one variant
  *   pnpm tsx scripts/render-pipeline.mts --still 30             # single PNG
  *   pnpm tsx scripts/render-pipeline.mts --still 390            # Act1 reveal
  *   pnpm tsx scripts/render-pipeline.mts --still 960            # Act2 reveal
@@ -25,28 +26,32 @@ import { execSync } from "node:child_process";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import { resolveOutRoot } from "../src/orchestrator/run-paths";
+import { pipelineHooks } from "../types/pipeline-hooks";
 
 const { values } = parseArgs({
   options: {
     "run-id": { type: "string" },
-    still: { type: "string" }, // render a single PNG at this frame number
+    hook: { type: "string" },   // render only this hook id
+    still: { type: "string" },  // render a single PNG at this frame number
   },
 });
 
-const RUN_ID = values["run-id"] ?? "2026-05-31-pipeline-002";
+const RUN_ID = values["run-id"] ?? "2026-05-31-spark-rec-001";
 const runDir = resolveOutRoot(RUN_ID);
 const outRoot = join(process.cwd(), "out", "promo", RUN_ID);
 mkdirSync(outRoot, { recursive: true });
 
-// ─── Known artifacts for the pipeline-002 run ────────────────────────────────
-const T2I_FILE = "7d40f60a-8508-4206-a1df-1b6ef6f9a4c7_1.jpg";
-const I2I_FILE = "5b9c7b68-e3ff-43be-96d9-5d3efce70f62_1.jpg";
-const I2V_FILE = "51609278-21a2-4a8f-b445-184dbc404e86.mp4";
+// ─── Artifact filenames for the spark-rec-001 run ────────────────────────────
+const T2I_FILE = "act1-t2i.jpg";
+const I2I_FILE = "act2-i2i-v2.jpg";
+const I2V_FILE = "act3-i2v-v4.mp4";
 const OBS_FILE = "master.mp4";
 
 // ─── Segment extraction ───────────────────────────────────────────────────────
 // Pre-ramp OBS recording slices with ffmpeg. Each segment is 360 frames (12s)
 // at 30fps. Skipped if the output file already exists.
+// NOTE: Timestamps here are for spark-rec-001. Adjust if re-running with a
+// different master. Survey master.mp4 with ffmpeg thumbnails if unsure.
 const SEGMENTS = [
   {
     out: "seg-act1-t2i.mp4",
@@ -92,7 +97,7 @@ for (const seg of SEGMENTS) {
   console.log(`  ✓ ${seg.out}`);
 }
 
-// ─── Bundle + render ──────────────────────────────────────────────────────────
+// ─── Bundle (once, shared across all variant renders) ────────────────────────
 console.log("\nBundling...");
 const bundled = await bundle({
   entryPoint: join(process.cwd(), "src/remotion/index.ts"),
@@ -104,36 +109,58 @@ const inputProps = {
   t2iFile: T2I_FILE,
   i2iFile: I2I_FILE,
   i2vFile: I2V_FILE,
+  hookId: "linkedin", // overridden per-variant below
 };
 
-const comp = await selectComposition({
-  serveUrl: bundled,
-  id: "FullPipelineMaster",
-  inputProps,
-});
-
+// ─── Still mode: render a single frame from one variant ──────────────────────
 if (values.still !== undefined) {
+  const hookId = values.hook ?? "linkedin";
   const frame = parseInt(values.still);
-  const stillOut = join(outRoot, `pipeline-still-${frame}.png`);
-  console.log(`\nRendering still at frame ${frame}...`);
+  const props = { ...inputProps, hookId };
+  const comp = await selectComposition({
+    serveUrl: bundled,
+    id: `FullPipeline-${hookId}`,
+    inputProps: props,
+  });
+  const stillOut = join(outRoot, `pipeline-${hookId}-still-${frame}.png`);
+  console.log(`\nRendering still at frame ${frame} (${hookId})...`);
   await renderStill({
     composition: comp,
     serveUrl: bundled,
     output: stillOut,
     frame,
-    inputProps,
+    inputProps: props,
     chromiumOptions: { gl: "swiftshader" },
   });
   console.log(`✓ Saved: ${stillOut}`);
-} else {
-  const videoOut = join(outRoot, "pipeline-master.mp4");
-  console.log("\nRendering full video (~5-10 min)...");
+  process.exit(0);
+}
+
+// ─── Video mode: render each A/B variant ─────────────────────────────────────
+const hooksToRender = values.hook
+  ? pipelineHooks.filter((h) => h.id === values.hook)
+  : pipelineHooks;
+
+if (hooksToRender.length === 0) {
+  throw new Error(`Unknown hook id: "${values.hook}". Valid: ${pipelineHooks.map((h) => h.id).join(", ")}`);
+}
+
+for (const hook of hooksToRender) {
+  const props = { ...inputProps, hookId: hook.id };
+  const comp = await selectComposition({
+    serveUrl: bundled,
+    id: `FullPipeline-${hook.id}`,
+    inputProps: props,
+  });
+
+  const videoOut = join(outRoot, `pipeline-${hook.id}.mp4`);
+  console.log(`\nRendering "${hook.id}" variant (~5-10 min)...`);
   await renderMedia({
     composition: comp,
     serveUrl: bundled,
     codec: "h264",
     outputLocation: videoOut,
-    inputProps,
+    inputProps: props,
     enforceAudioTrack: true,
     chromiumOptions: { gl: "swiftshader" },
     timeoutInMilliseconds: 300_000,
@@ -146,3 +173,5 @@ if (values.still !== undefined) {
   });
   console.log(`\n✓ Saved: ${videoOut}`);
 }
+
+console.log(`\n🎬 All variants rendered → ${outRoot}`);
