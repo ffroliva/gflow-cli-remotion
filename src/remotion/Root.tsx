@@ -4,6 +4,7 @@ import {
   fullPipelineSchema,
   FULL_PIPELINE_DURATION_FRAMES,
 } from "./promo/FullPipelinePromo";
+import { pipelineHooks } from "../../types/pipeline-hooks";
 import { PromoMaster, promoMasterSchema } from "./promo/PromoMaster";
 import { PromoSocial, promoSocialSchema } from "./promo/PromoSocial";
 import { ReadmeLoop, readmeLoopSchema } from "./promo/ReadmeLoop";
@@ -40,22 +41,28 @@ import {
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      {/* ── Full pipeline promo: t2i → i2i → i2v with real artifacts + audio ── */}
-      <Composition
-        id="FullPipelineMaster"
-        component={FullPipelinePromo}
-        durationInFrames={FULL_PIPELINE_DURATION_FRAMES}
-        fps={FPS}
-        width={MASTER.width}
-        height={MASTER.height}
-        schema={fullPipelineSchema}
-        defaultProps={{
-          runDir: "",
-          t2iFile: "7d40f60a-8508-4206-a1df-1b6ef6f9a4c7_1.jpg",
-          i2iFile: "5b9c7b68-e3ff-43be-96d9-5d3efce70f62_1.jpg",
-          i2vFile: "51609278-21a2-4a8f-b445-184dbc404e86.mp4",
-        }}
-      />
+      {/* ── Full pipeline promo A/B variants: t2i → i2i → i2v with real artifacts
+          Each variant has different copy/narrative angle. Assets come from
+          the spark-rec-001 run dir (set runDir at render time). ── */}
+      {pipelineHooks.map((hook) => (
+        <Composition
+          key={hook.id}
+          id={`FullPipeline-${hook.id}`}
+          component={FullPipelinePromo}
+          durationInFrames={FULL_PIPELINE_DURATION_FRAMES}
+          fps={FPS}
+          width={MASTER.width}
+          height={MASTER.height}
+          schema={fullPipelineSchema}
+          defaultProps={{
+            runDir: "",
+            t2iFile: "act1-t2i.jpg",
+            i2iFile: "act2-i2i-v2.jpg",
+            i2vFile: "act3-i2v-v4.mp4",
+            hookId: hook.id,
+          }}
+        />
+      ))}
       <Composition
         id="PromoMaster"
         component={PromoMaster}
