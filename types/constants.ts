@@ -44,3 +44,8 @@ export const README_INTRO = 45;
 export const MASTER_DURATION = HOOK_DURATION + TRIM_VIDEO_FRAMES; // 259
 export const SOCIAL_DURATION = HOOK_DURATION + TRIM_VIDEO_FRAMES; // 259 (>=90 for smoke)
 export const README_DURATION = README_INTRO + TRIM_VIDEO_FRAMES; // 229
+
+// FullPipelinePromo: 3-act documentary covering the full t2i→i2i→i2v pipeline.
+// Intro(60) + Act1(570) + Act2(660) + Act3(690) = 1980 frames (66s).
+// Segment sources: pipeline-002 run. Segments pre-extracted by render-pipeline.mts.
+export const FULL_PIPELINE_DURATION_FRAMES = 1980;
