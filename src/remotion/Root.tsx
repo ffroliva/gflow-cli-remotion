@@ -1,4 +1,9 @@
 import { Composition } from "remotion";
+import {
+  FullPipelinePromo,
+  fullPipelineSchema,
+  FULL_PIPELINE_DURATION_FRAMES,
+} from "./promo/FullPipelinePromo";
 import { PromoMaster, promoMasterSchema } from "./promo/PromoMaster";
 import { PromoSocial, promoSocialSchema } from "./promo/PromoSocial";
 import { ReadmeLoop, readmeLoopSchema } from "./promo/ReadmeLoop";
@@ -35,6 +40,22 @@ import {
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {/* ── Full pipeline promo: t2i → i2i → i2v with real artifacts + audio ── */}
+      <Composition
+        id="FullPipelineMaster"
+        component={FullPipelinePromo}
+        durationInFrames={FULL_PIPELINE_DURATION_FRAMES}
+        fps={FPS}
+        width={MASTER.width}
+        height={MASTER.height}
+        schema={fullPipelineSchema}
+        defaultProps={{
+          runDir: "",
+          t2iFile: "7d40f60a-8508-4206-a1df-1b6ef6f9a4c7_1.jpg",
+          i2iFile: "5b9c7b68-e3ff-43be-96d9-5d3efce70f62_1.jpg",
+          i2vFile: "51609278-21a2-4a8f-b445-184dbc404e86.mp4",
+        }}
+      />
       <Composition
         id="PromoMaster"
         component={PromoMaster}
