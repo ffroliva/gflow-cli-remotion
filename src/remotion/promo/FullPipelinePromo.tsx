@@ -1,17 +1,15 @@
 /**
  * FullPipelinePromo — 66s 16:9 promo showing the complete gflow pipeline:
  *
- *   Act 1 (t2i, 19s): OBS browser segment (0→40% generation) → t2i artifact reveal
- *   Act 2 (i2i, 22s): OBS browser segment (t2i result + i2i building) → side-by-side comparison
- *   Act 3 (i2v, 23s): OBS browser segment (both ref frames + Inicial/Final UI) → actual video
+ *   Act 1 (t2i, 19s): CommandCard (types command + progress) → t2i image reveal
+ *   Act 2 (i2i, 22s): CommandCard → side-by-side before/after comparison
+ *   Act 3 (i2v, 23s): CommandCard → actual Veo-generated video with audio
  *
- * The three OBS segments are pre-speed-ramped 12s clips extracted by render-pipeline.mts:
- *   seg-act1-t2i.mp4   (t=22-44s at 11/6x  → 360f)
- *   seg-act2-i2i.mp4   (t=70-98s at 7/3x   → 360f)
- *   seg-act3-i2v.mp4   (t=126-156s at 5/2x → 360f)
+ * No OBS screen recording required. CommandCard animates the terminal command,
+ * a progress bar, and a green "done" line before fading into the AI artifact.
  *
- * The actual artifacts are served from publicDir (=runDir), which the render
- * script sets to the specific run's output folder.
+ * Copy variants (punchy / linkedin / technical / pain) are defined in
+ * types/pipeline-hooks.ts and selected via the `hookId` prop.
  */
 import React from "react";
 import {
@@ -34,13 +32,6 @@ import {
 
 const CANVAS_W = 1920;
 const CANVAS_H = 1080;
-
-// Crop the top browser chrome (tab bar + URL bar + AutomationControlled banner)
-// so the rendered panel only shows the authentic Flow app UI below.
-// Mirrors SplitPromo's CROP.y. The bottom CHROME_TOP pixels become the caption bar.
-const CHROME_TOP = 210;
-const FLOW_UI_H = CANVAS_H - CHROME_TOP; // 870px of Flow content
-const CAPTION_H = CHROME_TOP; // 210px caption strip
 
 // Act frame counts (30fps)
 const INTRO_F = 60; // 2s title card
@@ -100,78 +91,193 @@ export type FullPipelineProps = z.infer<typeof fullPipelineSchema>;
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
-/** Full-canvas browser panel: cropped OBS segment + bottom caption bar. */
-const BrowserPanel: React.FC<{
-  segFile: string;
+/**
+ * CommandCard — animated terminal panel replacing OBS browser capture.
+ *
+ * Timing (360f = 12s @ 30fps):
+ *   0–60f    : command types in character by character
+ *   60–240f  : progress bar animates, spinner pulses
+ *   240–330f : "✓ Done" appears, output filename shown
+ *   330–360f : hold (fades out driven by parent Sequence)
+ */
+const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+
+const CommandCard: React.FC<{
   phaseLabel: string;
   command: string;
-}> = ({ segFile, phaseLabel, command }) => (
-  <AbsoluteFill style={{ background: "#000" }}>
-    {/* Flow UI: shows CHROME_TOP→1080 of the source video in the top FLOW_UI_H px */}
-    <div
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: CANVAS_W,
-        height: FLOW_UI_H,
-        overflow: "hidden",
-      }}
-    >
-      <OffthreadVideo
-        src={staticFile(segFile)}
-        muted
-        style={{
-          position: "absolute",
-          top: -CHROME_TOP,
-          left: 0,
-          width: CANVAS_W,
-          height: CANVAS_H,
-        }}
-      />
-    </div>
+  progressLabel: string; // e.g. "Generating with Nano Banana 2…"
+  doneLabel: string;     // e.g. "✓ Image saved  act1-t2i.jpg"
+}> = ({ phaseLabel, command, progressLabel, doneLabel }) => {
+  const f = useCurrentFrame();
 
-    {/* Caption bar */}
-    <div
+  // ── Typewriter ──────────────────────────────────────────────────────────────
+  const TYPE_IN = 60;
+  const charsVisible = Math.floor(interpolate(f, [0, TYPE_IN], [0, command.length], CLAMP));
+  const visibleCmd = command.slice(0, charsVisible);
+  const cursorVisible = f < TYPE_IN || Math.floor(f / 12) % 2 === 0;
+
+  // ── Progress bar ─────────────────────────────────────────────────────────────
+  const PROG_START = 60;
+  const PROG_END = 240;
+  const progress = interpolate(f, [PROG_START, PROG_END], [0, 1], CLAMP);
+  const barWidth = Math.round(progress * 540); // px, max 540
+  const spinnerChar = SPINNER[Math.floor(f / 5) % SPINNER.length];
+
+  // ── Done line ────────────────────────────────────────────────────────────────
+  const DONE_IN = 240;
+  const doneOpacity = interpolate(f, [DONE_IN, DONE_IN + 24], [0, 1], CLAMP);
+
+  return (
+    <AbsoluteFill
       style={{
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        width: CANVAS_W,
-        height: CAPTION_H + 80,
-        background: "linear-gradient(transparent, rgba(0,0,0,0.96))",
-        padding: "0 64px 28px",
-        boxSizing: "border-box",
+        background: "#0d0d0d",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "flex-end",
-        gap: 10,
+        alignItems: "flex-start",
+        justifyContent: "center",
+        padding: "0 120px",
+        gap: 0,
       }}
     >
+      {/* Phase badge */}
       <div
         style={{
           color: COLORS.subtle,
           fontFamily: TERMINAL_FONT,
-          fontSize: 22,
-          letterSpacing: 3,
+          fontSize: 20,
+          letterSpacing: 4,
           textTransform: "uppercase",
+          marginBottom: 32,
         }}
       >
         {phaseLabel}
       </div>
+
+      {/* Terminal window */}
       <div
         style={{
-          color: COLORS.terminalText,
-          fontFamily: TERMINAL_FONT,
-          fontSize: 28,
+          background: "#141414",
+          border: "1px solid #2a2a2a",
+          borderRadius: 12,
+          padding: "36px 48px",
+          width: CANVAS_W - 240,
+          boxSizing: "border-box",
+          boxShadow: "0 24px 80px rgba(0,0,0,0.6)",
         }}
       >
-        <span style={{ color: COLORS.prompt }}>$ </span>
-        {command}
+        {/* Window chrome dots */}
+        <div style={{ display: "flex", gap: 8, marginBottom: 28 }}>
+          {["#ff5f57", "#febc2e", "#28c840"].map((c) => (
+            <div
+              key={c}
+              style={{ width: 14, height: 14, borderRadius: 7, background: c }}
+            />
+          ))}
+        </div>
+
+        {/* Command line */}
+        <div
+          style={{
+            fontFamily: TERMINAL_FONT,
+            fontSize: 30,
+            lineHeight: 1.4,
+            color: COLORS.terminalText,
+            marginBottom: 36,
+            minHeight: 84,
+          }}
+        >
+          <span style={{ color: COLORS.prompt, userSelect: "none" }}>$ </span>
+          {visibleCmd}
+          {cursorVisible && (
+            <span
+              style={{
+                display: "inline-block",
+                width: 18,
+                height: 34,
+                background: COLORS.accent,
+                marginLeft: 3,
+                verticalAlign: "middle",
+                opacity: 0.9,
+              }}
+            />
+          )}
+        </div>
+
+        {/* Progress section — visible once typing ends */}
+        {f >= TYPE_IN && (
+          <>
+            {/* Spinner + label */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 16,
+                marginBottom: 20,
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: TERMINAL_FONT,
+                  fontSize: 28,
+                  color: COLORS.accent,
+                  opacity: doneOpacity < 1 ? 1 : 0,
+                  transition: "opacity 0.3s",
+                }}
+              >
+                {spinnerChar}
+              </span>
+              <span
+                style={{
+                  fontFamily: TERMINAL_FONT,
+                  fontSize: 24,
+                  color: COLORS.subtle,
+                }}
+              >
+                {progressLabel}
+              </span>
+            </div>
+
+            {/* Progress bar */}
+            <div
+              style={{
+                width: 540,
+                height: 6,
+                background: "#2a2a2a",
+                borderRadius: 3,
+                marginBottom: 28,
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: barWidth,
+                  height: "100%",
+                  background: `linear-gradient(90deg, ${COLORS.prompt}, ${COLORS.accent})`,
+                  borderRadius: 3,
+                }}
+              />
+            </div>
+          </>
+        )}
+
+        {/* Done line */}
+        {f >= DONE_IN && (
+          <div
+            style={{
+              fontFamily: TERMINAL_FONT,
+              fontSize: 24,
+              color: "#4ec94e",
+              opacity: doneOpacity,
+              letterSpacing: 1,
+            }}
+          >
+            {doneLabel}
+          </div>
+        )}
       </div>
-    </div>
-  </AbsoluteFill>
-);
+    </AbsoluteFill>
+  );
+};
 
 /** Portrait image centered in 16:9 with fade-in + scale reveal. */
 const ImageReveal: React.FC<{
@@ -477,9 +583,8 @@ const Intro: React.FC<{ hook: PipelineHook }> = ({ hook }) => {
 // ─── Acts ─────────────────────────────────────────────────────────────────────
 
 /**
- * Each act = browser phase (fades out) + reveal phase (fades in).
- * The BrowserPanel Sequence is bounded so it is unmounted (and its OffthreadVideo
- * is stopped) before the next act begins — prevents ghost audio/decode overlap.
+ * Each act = CommandCard phase (types the command, shows progress) + reveal phase.
+ * CommandCard replaces the OBS browser segment — no screen recording needed.
  */
 
 const Act1: React.FC<{ t2iFile: string; copy: PipelineHook["act1"] }> = ({
@@ -493,17 +598,16 @@ const Act1: React.FC<{ t2iFile: string; copy: PipelineHook["act1"] }> = ({
 
   return (
     <>
-      {/* Browser — bounded: unmounts when reveal is fully in */}
       <Sequence durationInFrames={A1_BROWSER_F + FADE_F}>
         <AbsoluteFill style={{ opacity: actIn * browserOut }}>
-          <BrowserPanel
-            segFile="seg-act1-t2i.mp4"
+          <CommandCard
             phaseLabel={copy.phaseLabel}
             command={copy.command}
+            progressLabel={copy.progressLabel}
+            doneLabel={copy.doneLabel}
           />
         </AbsoluteFill>
       </Sequence>
-      {/* t2i artifact reveal */}
       <Sequence from={A1_BROWSER_F - FADE_F} durationInFrames={A1_REVEAL_F + FADE_F}>
         <AbsoluteFill style={{ opacity: revealIn }}>
           <ImageReveal
@@ -531,14 +635,14 @@ const Act2: React.FC<{
     <>
       <Sequence durationInFrames={A2_BROWSER_F + FADE_F}>
         <AbsoluteFill style={{ opacity: actIn * browserOut }}>
-          <BrowserPanel
-            segFile="seg-act2-i2i.mp4"
+          <CommandCard
             phaseLabel={copy.phaseLabel}
             command={copy.command}
+            progressLabel={copy.progressLabel}
+            doneLabel={copy.doneLabel}
           />
         </AbsoluteFill>
       </Sequence>
-      {/* Before/after comparison */}
       <Sequence from={A2_BROWSER_F - FADE_F} durationInFrames={A2_REVEAL_F + FADE_F}>
         <AbsoluteFill style={{ opacity: revealIn }}>
           <ComparisonReveal
@@ -566,10 +670,11 @@ const Act3: React.FC<{ i2vFile: string; copy: PipelineHook["act3"] }> = ({
     <>
       <Sequence durationInFrames={A3_BROWSER_F + FADE_F}>
         <AbsoluteFill style={{ opacity: actIn * browserOut }}>
-          <BrowserPanel
-            segFile="seg-act3-i2v.mp4"
+          <CommandCard
             phaseLabel={copy.phaseLabel}
             command={copy.command}
+            progressLabel={copy.progressLabel}
+            doneLabel={copy.doneLabel}
           />
         </AbsoluteFill>
       </Sequence>
