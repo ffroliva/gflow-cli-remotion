@@ -77,24 +77,30 @@ const SEGMENTS = [
 ];
 
 const masterPath = join(runDir, OBS_FILE);
-if (!existsSync(masterPath)) {
-  throw new Error(`OBS recording not found: ${masterPath}`);
+const segsMissing = SEGMENTS.some((s) => !existsSync(join(runDir, s.out)));
+
+if (segsMissing && !existsSync(masterPath)) {
+  throw new Error(`OBS recording not found: ${masterPath}\nExtract segments manually or run OBS and save master.mp4 there.`);
 }
 
-for (const seg of SEGMENTS) {
-  const outPath = join(runDir, seg.out);
-  if (existsSync(outPath)) {
-    console.log(`  ✓ ${seg.out} (exists)`);
-    continue;
+if (segsMissing) {
+  for (const seg of SEGMENTS) {
+    const outPath = join(runDir, seg.out);
+    if (existsSync(outPath)) {
+      console.log(`  ✓ ${seg.out} (exists)`);
+      continue;
+    }
+    console.log(`  → Extracting ${seg.label}...`);
+    execSync(
+      `ffmpeg -y -ss ${seg.ss} -to ${seg.to} -i "${masterPath}" ` +
+        `-vf "setpts=${seg.setpts},fps=30" -an ` +
+        `-c:v libx264 -preset fast -crf 18 "${outPath}"`,
+      { stdio: "inherit" },
+    );
+    console.log(`  ✓ ${seg.out}`);
   }
-  console.log(`  → Extracting ${seg.label}...`);
-  execSync(
-    `ffmpeg -y -ss ${seg.ss} -to ${seg.to} -i "${masterPath}" ` +
-      `-vf "setpts=${seg.setpts},fps=30" -an ` +
-      `-c:v libx264 -preset fast -crf 18 "${outPath}"`,
-    { stdio: "inherit" },
-  );
-  console.log(`  ✓ ${seg.out}`);
+} else {
+  SEGMENTS.forEach((s) => console.log(`  ✓ ${s.out} (exists)`));
 }
 
 // ─── Bundle (once, shared across all variant renders) ────────────────────────
