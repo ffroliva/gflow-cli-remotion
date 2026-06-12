@@ -1,14 +1,15 @@
 /**
- * 60s 9:16 social promo built from the wf-004 live paid capture.
+ * 60s 9:16 social promo built from the stacky-002 live capture (gflow 0.16.0).
  *
- * Four beats, time-compressed from a 178s real run into 60s:
- *   Beat 1 (0-15s)  — t2i:  "gflow image t2i ..." typed -> 01-t2i.jpg reveal
- *   Beat 2 (15-30s) — i2i:  "gflow image i2i ... --ref 01-t2i.jpg" -> 02-i2i.jpg
- *   Beat 3 (30-50s) — i2v:  "gflow video i2v ... --end-image 02-i2i.jpg" -> 03-video.mp4 plays
+ * Four beats, real artifacts with controlled (non-browser) timing:
+ *   Beat 1 (0-15s)  — t2i + character reference -> 01-predawn.jpg reveal
+ *   Beat 2 (15-30s) — t2i + same reference      -> 02-sunrise.jpg
+ *   Beat 3 (30-50s) — i2v start+end frames      -> 03-video.mp4 plays
  *   Beat 4 (50-60s) — closer: 3 variants via the `closer` prop (data | minio | pip)
  *
- * Source artifacts live in public/promo/stickman-001/ — copied there from the
- * paid capture's outRoot so Remotion can staticFile() them.
+ * Source artifacts live in public/promo/stacky-002/ — generated with
+ * `--reference-entity` so the character stays consistent across all beats
+ * (the v0.10.0 cut drifted because omni-flash i2v dropped its frames).
  */
 import React from "react";
 import {
@@ -96,7 +97,7 @@ const Terminal: React.FC<{
           opacity: 0.8,
         }}
       >
-        ~/promo · gflow 0.10.0
+        ~/promo · gflow 0.16.0
       </div>
       <div
         style={{
@@ -191,11 +192,12 @@ const ArtifactPanel: React.FC<{
 const TOP_HEIGHT = Math.round(WORKFLOW_PROMO_HEIGHT * 0.4); // 768
 const BOTTOM_HEIGHT = WORKFLOW_PROMO_HEIGHT - TOP_HEIGHT; // 1152
 
-const T2I_CMD = 'gflow image t2i "stickman at 5am ..." \\\n  --aspect 9:16 --model nano-pro';
+const T2I_CMD =
+  'gflow image t2i "stickman at 5am ..." \\\n  --reference-entity stacky --aspect 9:16';
 const I2I_CMD =
-  'gflow image i2i "now triumphant at sunrise" \\\n  --ref 01-t2i.jpg --aspect 9:16';
+  'gflow image t2i "triumphant at sunrise" \\\n  --reference-entity stacky --aspect 9:16';
 const I2V_CMD =
-  'gflow video i2v 01-t2i.jpg "rise and stretch" \\\n  --end-image 02-i2i.jpg --aspect 9:16';
+  'gflow video i2v 01-predawn.jpg "rise and stretch" \\\n  --end-frame 02-sunrise.jpg --duration 8';
 
 const BeatT2I: React.FC = () => (
   <>
@@ -211,7 +213,7 @@ const BeatT2I: React.FC = () => (
       height={BOTTOM_HEIGHT}
     >
       <Img
-        src={staticFile("promo/stickman-001/01-t2i.jpg")}
+        src={staticFile("promo/stacky-002/01-predawn.jpg")}
         style={{ width: "100%", height: "100%", objectFit: "cover" }}
       />
     </ArtifactPanel>
@@ -224,7 +226,7 @@ const BeatI2I: React.FC = () => (
       command={I2I_CMD}
       typeDurationFrames={5 * FPS}
       height={TOP_HEIGHT}
-      output={"→ end frame · same character, sunrise"}
+      output={"→ end frame · same character, by reference"}
     />
     <ArtifactPanel
       revealDelayFrames={6 * FPS}
@@ -232,7 +234,7 @@ const BeatI2I: React.FC = () => (
       height={BOTTOM_HEIGHT}
     >
       <Img
-        src={staticFile("promo/stickman-001/02-i2i.jpg")}
+        src={staticFile("promo/stacky-002/02-sunrise.jpg")}
         style={{ width: "100%", height: "100%", objectFit: "cover" }}
       />
     </ArtifactPanel>
@@ -254,7 +256,7 @@ const BeatI2V: React.FC = () => (
       command={I2V_CMD}
       typeDurationFrames={6 * FPS}
       height={TOP_HEIGHT}
-      output={"→ Veo interpolates start → end · 8s · omni-flash"}
+      output={"→ Veo 3.1 interpolates start → end · 8s"}
     />
     <ArtifactPanel
       revealDelayFrames={I2V_REVEAL_DELAY_FRAMES}
@@ -263,7 +265,7 @@ const BeatI2V: React.FC = () => (
     >
       <Sequence from={I2V_REVEAL_DELAY_FRAMES}>
         <OffthreadVideo
-          src={staticFile("promo/stickman-001/03-video.mp4")}
+          src={staticFile("promo/stacky-002/03-video.mp4")}
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
           muted
           playbackRate={1}
@@ -307,7 +309,7 @@ const CloserPip: React.FC = () => {
           textTransform: "uppercase",
         }}
       >
-        gflow · v0.10.0
+        gflow · v0.16.0
       </div>
       <div
         style={{
@@ -382,10 +384,10 @@ const CloserData: React.FC = () => {
           prompt &nbsp;&nbsp;rise and stretch …
         </div>
         <div style={{ color: COLORS.subtle }}>
-          duration &nbsp;8s &nbsp;model omni-flash
+          duration &nbsp;8s &nbsp;model veo-3.1
         </div>
         <div style={{ color: COLORS.subtle }}>
-          refs &nbsp;&nbsp;&nbsp;&nbsp;01-t2i.jpg, 02-i2i.jpg
+          refs &nbsp;&nbsp;&nbsp;&nbsp;01-predawn.jpg, 02-sunrise.jpg
         </div>
       </div>
       <div
