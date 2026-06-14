@@ -36,12 +36,11 @@ generation steps:
 - Face prompt: a neutral photorealistic head-and-shoulders identity reference.
 - Body prompt: an athletic driver in an unbranded graphite-and-gold racing suit.
 
-Generate two additional portrait stills using Jordan as a Character reference:
-
-- Paddock: Jordan walking toward the garage before a race, helmet in hand.
-- Cockpit: Jordan seated in a fictional open-wheel race car before launch.
-
-The two videos reuse these four real assets. No synthetic mock output is shown.
+The two review cuts use the two real Character references. A live attempt to
+generate additional referenced scenes reached gflow issue #174 (Flow's drifting
+full-page Character picker) before prompt submission. The review cuts therefore
+use Remotion racing motion graphics and do not claim ungenerated scene outputs.
+No synthetic mock CLI output is shown.
 
 ## Cut A: Technical Walkthrough
 
@@ -53,9 +52,8 @@ Format: 1080x1920, 30 fps, approximately 35 seconds.
 4. Reveal the seeded front/side/back body sheet with
    `slot 1 - face-seeded body reference`.
 5. Show the successful CLI result and Jordan's Character metadata.
-6. Type a real `gflow image t2i ... --reference-entity ...` command.
-7. Reveal the paddock and cockpit outputs side by side.
-8. Close: `Create once. Direct every shot.` and the repository URL.
+6. Show Jordan's voice and personality metadata.
+7. Close: `Create once. Direct every shot.` and the repository URL.
 
 The visual language follows the current developer-native Remotion theme:
 near-black panels, monospace type, restrained motion, graphite surfaces, and a
@@ -67,11 +65,10 @@ Format: 1080x1920, 30 fps, approximately 25 seconds.
 
 1. Hook: `Meet Jordan.`
 2. Fast face-to-body identity build.
-3. Transition from the body reference into the paddock output.
-4. Transition into the cockpit output with labels emphasizing one reusable
-   Character across different shots.
-5. Brief CLI proof card showing `gflow character create` and
-   `--reference-entity`.
+3. Animate the body triptych through a racing-inspired graphite-and-gold motion
+   field.
+4. Reveal Jordan's voice and personality as part of the reusable identity.
+5. Brief CLI proof card showing `gflow character create`.
 6. Close: `One Character. Every shot.` and the repository URL.
 
 This cut prioritizes visual impact while retaining enough terminal evidence to

@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-06-14",
+  "gflowVersion": "0.19.0",
+  "projectId": "7fa97443-17d9-43eb-b450-c511900f7bbf",
+  "character": {
+    "name": "Jordan",
+    "entityId": "bd0e34ca-cb0c-41de-acdd-539c4bc4f50f",
+    "voice": "Orus",
+    "personality": "Experienced Formula-style racing driver. Calm under pressure, analytical, decisive, intelligent, agile, and quietly confident. Speaks with concise authority and strategic clarity."
+  },
+  "references": [
+    {
+      "slot": 0,
+      "file": "face.jpg",
+      "workflowId": "9bd279a4-3179-451c-9d21-14c823b7a368",
+      "mediaId": "bd135888-61c9-4164-ab3e-5f5a8168716d"
+    },
+    {
+      "slot": 1,
+      "file": "body-triptych.jpg",
+      "workflowId": "3af992f6-ef43-41b1-b2e4-71f88304ac7c",
+      "mediaId": "d64658de-bf3d-416c-9f60-59adb6fbbce0"
+    }
+  ]
+}
