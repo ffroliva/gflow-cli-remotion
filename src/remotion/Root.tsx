@@ -28,6 +28,16 @@ import {
   WORKFLOW_PROMO_HEIGHT,
 } from "./promo/WorkflowPromo";
 import {
+  JordanCharacterPromo,
+  jordanCharacterPromoSchema,
+} from "./promo/JordanCharacterPromo";
+import {
+  JORDAN_COMPOSITIONS,
+  JORDAN_PROMO_FPS,
+  JORDAN_PROMO_HEIGHT,
+  JORDAN_PROMO_WIDTH,
+} from "./promo/jordanCharacterConfig";
+import {
   FPS,
   MASTER,
   SOCIAL,
@@ -41,6 +51,19 @@ import {
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {JORDAN_COMPOSITIONS.map((composition) => (
+        <Composition
+          key={composition.id}
+          id={composition.id}
+          component={JordanCharacterPromo}
+          durationInFrames={composition.durationInFrames}
+          fps={JORDAN_PROMO_FPS}
+          width={JORDAN_PROMO_WIDTH}
+          height={JORDAN_PROMO_HEIGHT}
+          schema={jordanCharacterPromoSchema}
+          defaultProps={{ mode: composition.mode }}
+        />
+      ))}
       {/* ── Full pipeline promo A/B variants: t2i → i2i → i2v with real artifacts
           Each variant has different copy/narrative angle. Assets come from
           the spark-rec-001 run dir (set runDir at render time). ── */}

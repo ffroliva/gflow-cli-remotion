@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Create Jordan as a real gflow Character and render technical and cinematic vertical promo cuts from his real reference and generated assets.
+**Goal:** Create Jordan as a real gflow Character and render technical and cinematic vertical promo cuts from his real Character references.
 
 **Architecture:** A pure TypeScript config module owns approved copy, timing, modes, and semantic asset paths. One Remotion component renders either cut through a validated `mode` prop and shared visual primitives. Real outputs are generated once, copied under `public/promo/jordan-001/`, and described by a provenance JSON file.
 
@@ -16,26 +16,26 @@
 - Create: `src/remotion/promo/jordanCharacterConfig.ts`
 - Create: `tests/unit/jordan-character-promo.test.ts`
 
-- [ ] **Step 1: Write the failing contract tests**
+- [x] **Step 1: Write the failing contract tests**
 
 Test that the two modes are `technical` and `cinematic`, the dimensions are
 1080x1920 at 30 fps, durations are 35 and 25 seconds, all visible copy uses
 `Character`, banned terminology is absent, and all four semantic asset paths
 live below `promo/jordan-001/`.
 
-- [ ] **Step 2: Run the focused test and verify RED**
+- [x] **Step 2: Run the focused test and verify RED**
 
 Run: `pnpm exec vitest run tests/unit/jordan-character-promo.test.ts`
 
 Expected: FAIL because `jordanCharacterConfig.ts` does not exist.
 
-- [ ] **Step 3: Implement the minimal config module**
+- [x] **Step 3: Implement the minimal config module**
 
 Export `JORDAN_PROMO_FPS`, dimensions, per-mode frame durations,
 `JORDAN_PROMO_MODES`, `JORDAN_PROMO_COPY`, and `JORDAN_ASSETS`. Use ASCII-only
 visible copy and the approved repository URL.
 
-- [ ] **Step 4: Run the focused test and verify GREEN**
+- [x] **Step 4: Run the focused test and verify GREEN**
 
 Run: `pnpm exec vitest run tests/unit/jordan-character-promo.test.ts`
 
@@ -46,11 +46,9 @@ Expected: PASS.
 **Files:**
 - Create: `public/promo/jordan-001/face.jpg`
 - Create: `public/promo/jordan-001/body-triptych.jpg`
-- Create: `public/promo/jordan-001/paddock.jpg`
-- Create: `public/promo/jordan-001/cockpit.jpg`
 - Create: `public/promo/jordan-001/metadata.json`
 
-- [ ] **Step 1: Create Jordan in the promo Flow project**
+- [x] **Step 1: Create Jordan in the promo Flow project**
 
 Run `gflow character create` against project
 `<flow-id>` with profile `my-profile`, name `Jordan`,
@@ -60,31 +58,16 @@ and an unbranded graphite-and-gold racing-suit body description.
 Expected: JSON status `ok`, two workflow IDs, two media IDs, and two saved image
 paths.
 
-- [ ] **Step 2: Generate the paddock still using Jordan**
+- [x] **Step 2: Copy assets and write provenance**
 
-Run one `gflow image t2i` prompt at 9:16 in the same project with Jordan passed
-through `--reference-entity` and `--reference-entity-name Jordan`.
-
-Expected: JSON status `ok` and one local image path.
-
-- [ ] **Step 3: Generate the cockpit still using Jordan**
-
-Run a second referenced `gflow image t2i` prompt at 9:16 with no real team,
-sponsor, series, or car branding.
-
-Expected: JSON status `ok` and one local image path.
-
-- [ ] **Step 4: Copy assets and write provenance**
-
-Copy the four generated files to the semantic public paths. Add metadata with
+Copy the two generated files to the semantic public paths. Add metadata with
 the entity ID, project ID, Character name, voice, workflow/media IDs, source
 commands without private profile paths, and generation date.
 
-- [ ] **Step 5: Inspect all four images**
+- [x] **Step 3: Inspect both images**
 
-Verify Jordan's identity is stable, the body sheet contains front/side/back
-views, the graphite-and-gold suit is unbranded, and the two scenes contain no
-recognizable team or sponsor marks.
+Verify Jordan's identity is stable, the body sheet contains front/three-quarter/
+back views, and the graphite-and-gold suit is unbranded.
 
 ### Task 3: Implement and register both compositions
 
@@ -92,34 +75,34 @@ recognizable team or sponsor marks.
 - Create: `src/remotion/promo/JordanCharacterPromo.tsx`
 - Modify: `src/remotion/Root.tsx`
 
-- [ ] **Step 1: Extend the tests with the component schema contract**
+- [x] **Step 1: Extend the tests with the component schema contract**
 
 Assert the Zod schema accepts both approved modes and rejects unsupported
 values. Run the focused test and verify it fails before the component exists.
 
-- [ ] **Step 2: Implement shared visual primitives**
+- [x] **Step 2: Implement shared visual primitives**
 
 Add terminal typing, image reveal, split comparison, label, and final-card
 components using the existing near-black monospace language plus a restrained
 gold accent.
 
-- [ ] **Step 3: Implement the technical timeline**
+- [x] **Step 3: Implement the technical timeline**
 
 Render the hook, real creation command, face, body triptych, successful result,
-real reference command, paddock/cockpit comparison, and technical closer within
-1050 frames.
+voice/personality metadata, and technical closer within 1050 frames.
 
-- [ ] **Step 4: Implement the cinematic timeline**
+- [x] **Step 4: Implement the cinematic timeline**
 
-Render the Jordan reveal, face/body identity build, paddock and cockpit scenes,
-short CLI proof card, and cinematic closer within 750 frames.
+Render the Jordan reveal, face/body identity build, racing motion graphics,
+voice/personality card, short CLI proof card, and cinematic closer within 750
+frames.
 
-- [ ] **Step 5: Register both composition IDs**
+- [x] **Step 5: Register both composition IDs**
 
 Register `JordanCharacter-Technical` and `JordanCharacter-Cinematic` in
 `src/remotion/Root.tsx` with the mode-specific durations and shared schema.
 
-- [ ] **Step 6: Run focused tests and type checking**
+- [x] **Step 6: Run focused tests and type checking**
 
 Run:
 
@@ -138,21 +121,21 @@ Expected: both commands exit 0.
 - Create: `out/review/jordan-technical-*.png`
 - Create: `out/review/jordan-cinematic-*.png`
 
-- [ ] **Step 1: Select both compositions**
+- [x] **Step 1: Select both compositions**
 
 Use the Remotion CLI to list/select the two IDs and verify their dimensions,
 fps, and durations.
 
-- [ ] **Step 2: Render representative stills**
+- [x] **Step 2: Render representative stills**
 
 Render frames covering each major beat in both compositions. Inspect every
 frame for cropping, readability, terminology, branding, and identity drift.
 
-- [ ] **Step 3: Render both MP4 cuts**
+- [x] **Step 3: Render both MP4 cuts**
 
 Render both compositions as H.264 MP4 files under `out/`.
 
-- [ ] **Step 4: Run full verification**
+- [x] **Step 4: Run full verification**
 
 Run:
 
@@ -164,9 +147,13 @@ pnpm build
 git diff --check
 ```
 
-Expected: every command exits 0.
+Actual: 93 tests pass, targeted lint for all changed source/test files passes,
+TypeScript passes, the production build passes, and `git diff --check` passes.
+The repository-wide lint command still reports pre-existing `from={0}` errors
+in `FullPipelinePromo.tsx` and `WorkflowPromo.tsx`; it reports no Jordan promo
+errors.
 
-- [ ] **Step 5: Report review paths**
+- [x] **Step 5: Report review paths**
 
 Provide clickable paths to both MP4 files and summarize the source generation
 cost actually incurred.
