@@ -28,6 +28,11 @@ export const JORDAN_ASSETS = {
   body: "promo/jordan-001/body-triptych.jpg",
 } as const;
 
+export const JORDAN_CINEMATIC_BODY_PRESENTATION = {
+  layout: "single-triptych",
+  objectFit: "contain",
+} as const;
+
 export const JORDAN_PROMO_COPY = {
   technicalHook: "Build a reusable Character from the terminal.",
   cinematicHook: "Meet Jordan.",

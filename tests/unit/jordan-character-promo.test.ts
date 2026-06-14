@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   JORDAN_ASSETS,
+  JORDAN_CINEMATIC_BODY_PRESENTATION,
   JORDAN_COMPOSITIONS,
   JORDAN_PROMO_COPY,
   JORDAN_PROMO_DURATIONS,
@@ -55,6 +56,13 @@ describe("Jordan Character promo contract", () => {
     for (const asset of Object.values(JORDAN_ASSETS)) {
       expect(asset).toMatch(/^promo\/jordan-001\//);
     }
+  });
+
+  it("shows the complete cinematic body triptych without cropping", () => {
+    expect(JORDAN_CINEMATIC_BODY_PRESENTATION).toEqual({
+      layout: "single-triptych",
+      objectFit: "contain",
+    });
   });
 
   it("accepts only the two approved composition modes", () => {

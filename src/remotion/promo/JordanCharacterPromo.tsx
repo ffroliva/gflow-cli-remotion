@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import {
   JORDAN_ASSETS,
+  JORDAN_CINEMATIC_BODY_PRESENTATION,
   JORDAN_PROMO_COPY,
   JORDAN_PROMO_MODES,
   type JordanPromoMode,
@@ -456,6 +457,11 @@ const TechnicalBodyScene: React.FC<{ duration: number }> = ({ duration }) => {
 const CinematicBodyScene: React.FC<{ duration: number }> = ({ duration }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const reveal = spring({
+    frame,
+    fps,
+    config: { damping: 17, stiffness: 110 },
+  });
 
   return (
     <AbsoluteFill style={{ opacity: fadeForScene(frame, duration) }}>
@@ -465,44 +471,58 @@ const CinematicBodyScene: React.FC<{ duration: number }> = ({ duration }) => {
         <div
           style={{
             flex: 1,
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: 18,
+            display: "flex",
+            flexDirection: "column",
             alignItems: "center",
+            justifyContent: "center",
             marginTop: 45,
           }}
         >
-          {["16% center", "50% center", "84% center"].map((position, index) => {
-            const reveal = spring({
-              frame: frame - index * 12,
-              fps,
-              config: { damping: 17, stiffness: 130 },
-            });
-            return (
-              <div
-                key={position}
-                style={{
-                  height: 1050,
-                  overflow: "hidden",
-                  borderRadius: 26,
-                  border: `1px solid ${COLOR.gold}88`,
-                  opacity: reveal,
-                  transform: `translateY(${(1 - reveal) * (index % 2 === 0 ? 90 : -90)}px)`,
-                  boxShadow: "0 30px 90px rgba(0,0,0,0.55)",
-                }}
-              >
-                <Img
-                  src={staticFile(JORDAN_ASSETS.body)}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    objectPosition: position,
-                  }}
-                />
-              </div>
-            );
-          })}
+          <div
+            style={{
+              width: "100%",
+              overflow: "hidden",
+              borderRadius: 30,
+              border: `2px solid ${COLOR.gold}88`,
+              background: "#f4f4f2",
+              opacity: reveal,
+              transform: `translateY(${(1 - reveal) * 70}px) scale(${interpolate(
+                reveal,
+                [0, 1],
+                [0.94, 1],
+              )})`,
+              boxShadow: "0 30px 90px rgba(0,0,0,0.55)",
+            }}
+          >
+            <Img
+              src={staticFile(JORDAN_ASSETS.body)}
+              style={{
+                width: "100%",
+                height: 760,
+                display: "block",
+                objectFit: JORDAN_CINEMATIC_BODY_PRESENTATION.objectFit,
+              }}
+            />
+          </div>
+          <div
+            style={{
+              width: "100%",
+              display: "grid",
+              gridTemplateColumns: "repeat(3, 1fr)",
+              color: COLOR.dim,
+              fontFamily: FONT,
+              fontSize: 21,
+              letterSpacing: 2,
+              textAlign: "center",
+              textTransform: "uppercase",
+              marginTop: 24,
+              opacity: reveal,
+            }}
+          >
+            <span>front</span>
+            <span>three-quarter</span>
+            <span>back</span>
+          </div>
         </div>
         <div
           style={{
