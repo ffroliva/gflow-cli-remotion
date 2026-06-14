@@ -65,8 +65,8 @@ Format: 1080x1920, 30 fps, approximately 25 seconds.
 
 1. Hook: `Meet Jordan.`
 2. Fast face-to-body identity build.
-3. Animate the body triptych through a racing-inspired graphite-and-gold motion
-   field.
+3. Animate the complete, uncropped body triptych through a racing-inspired
+   graphite-and-gold motion field.
 4. Reveal Jordan's voice and personality as part of the reusable identity.
 5. Brief CLI proof card showing `gflow character create`.
 6. Close: `One Character. Every shot.` and the repository URL.
