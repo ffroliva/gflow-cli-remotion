@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 /** Record a real gflow terminal above its headed Flow Chrome window. */
 
+import "dotenv/config";
 import OBSWebSocket from "obs-websocket-js";
 import { createHash } from "node:crypto";
 import {
@@ -60,7 +61,7 @@ if (!Number.isFinite(recordSeconds) || recordSeconds <= 0) {
 
 const outDir = resolve(values.out);
 const terminalTitle = values["terminal-title"];
-const terminalExe = values["terminal-exe"] ?? "powershell.exe";
+const terminalExe = values["terminal-exe"] ?? "WindowsTerminal.exe";
 const gflowVersion = values["gflow-version"] ?? "unknown";
 const maxMs = Number(values["max-ms"]);
 const captureNames = buildCaptureNames(basename(outDir));
@@ -133,14 +134,24 @@ async function windowValues(inputName: string): Promise<string[]> {
     propertyName: "window",
   });
   return response.propertyItems.map((item) =>
-    String((item as { itemValue?: unknown }).itemValue ?? ""),
+    String(
+      (item as { itemValue?: unknown; itemName?: unknown }).itemValue ??
+        (item as { itemName?: unknown }).itemName ??
+        "",
+    ),
   );
 }
+
+const captureMethodBySource: Record<string, number> = {};
 
 async function bindWindow(
   inputName: string,
   window: string,
 ): Promise<void> {
+  // Prefer WGC (method 2). On this host WGC has produced fully black frames
+  // for visible windows (2026-07-24); BitBlt+compatibility (method 0)
+  // produced real pixels. Bind with WGC, verify pixels, fall back if black —
+  // the non-black pixel gate, not the method, is the invariant.
   await obs.call("SetInputSettings", {
     inputName,
     inputSettings: {
@@ -149,23 +160,55 @@ async function bindWindow(
       priority: 1,
       cursor: false,
       client_area: false,
-      compatibility: true,
     },
     overlay: false,
   });
+  captureMethodBySource[inputName] = 2;
+  if (await sourceVisible(inputName, 3)) return;
+  await obs.call("SetInputSettings", {
+    inputName,
+    inputSettings: { method: 0, compatibility: true },
+    overlay: true,
+  });
+  captureMethodBySource[inputName] = 0;
+  await sleep(750);
+  if (await sourceVisible(inputName, 3)) {
+    console.log(`[capture] ${inputName}: WGC frames were black; using BitBlt compatibility capture`);
+  }
+  // Still black? The assertVisibleFrame gates downstream fail the run.
+}
+
+async function sourceVisible(inputName: string, attempts: number): Promise<boolean> {
+  for (let i = 0; i < attempts; i++) {
+    await sleep(700);
+    const response = await obs.call("GetSourceScreenshot", {
+      sourceName: inputName,
+      imageFormat: "png",
+      imageWidth: 960,
+      imageHeight: 540,
+      imageCompressionQuality: -1,
+    });
+    if ((await assessPngFrame(decodeScreenshot(response.imageData))).visible) return true;
+  }
+  return false;
 }
 
 async function waitForFlowWindow(timeoutMs: number): Promise<string> {
   const started = Date.now();
+  let lastValues: string[] = [];
   while (Date.now() - started < timeoutMs) {
-    const match = pickWindow(await windowValues(browserSource), {
+    lastValues = await windowValues(browserSource);
+    const match = pickWindow(lastValues, {
       exe: "chrome.exe",
       titleIncludes: "Flow",
     });
     if (match) return match;
-    await sleep(500);
+    await sleep(1000);
   }
-  throw new Error("the headed Flow Chrome window did not appear within the preflight timeout");
+  throw new Error(
+    `the headed Flow Chrome window did not appear within the preflight timeout; ` +
+      `last enumeration: ${JSON.stringify(lastValues.filter((v) => v.toLowerCase().endsWith("chrome.exe")))}`,
+  );
 }
 
 async function waitForFile(path: string, timeoutMs: number): Promise<void> {
@@ -220,6 +263,8 @@ async function bindAndValidateBrowser(): Promise<FrameAssessment> {
   await bindWindow(browserSource, browserWindow);
   await applyTopOnlyBrowserCrop(browserSource, 210);
   await sleep(1_500);
+  // Assess the browser SOURCE itself — a composed-scene screenshot can pass
+  // on terminal pixels alone while the browser band is black.
   const browserPng = await saveScreenshot(browserSource, "02-browser-bound.png", 1920, 870);
   const result = await assessPngFrame(browserPng);
   assertVisibleFrame(result, `${mode} Flow browser source`);
@@ -237,6 +282,26 @@ try {
     throw new Error("OBS is already recording; refusing to disturb the active output");
   }
 
+  // Purge stale per-run scenes/inputs from earlier takes. Dozens of retained
+  // window_capture inputs keep dead capture sessions alive, slow OBS down,
+  // and were implicated in black-frame captures (2026-07-24).
+  const staleInputs = (await obs.call("GetInputList")).inputs
+    .map((input) => String((input as { inputName?: string }).inputName ?? ""))
+    .filter((name) => name.startsWith("gflow-live-") && name !== terminalSource && name !== browserSource);
+  for (const name of staleInputs) {
+    await obs.call("RemoveInput", { inputName: name }).catch(() => undefined);
+  }
+  const staleScenes = (await obs.call("GetSceneList")).scenes
+    .map((scene) => String((scene as { sceneName?: string }).sceneName ?? ""))
+    .filter((name) => name.startsWith("gflow-live-") && name !== sceneName);
+  for (const name of staleScenes) {
+    await obs.call("RemoveScene", { sceneName: name }).catch(() => undefined);
+  }
+  if (staleInputs.length > 0 || staleScenes.length > 0) {
+    console.log(`[capture] purged ${staleInputs.length} stale inputs and ${staleScenes.length} stale scenes`);
+    await sleep(1_000);
+  }
+
   await obs.call("SetVideoSettings", {
     baseWidth: 1080,
     baseHeight: 1920,
@@ -250,33 +315,24 @@ try {
   if (!scenes.scenes.some((scene) => scene.sceneName === sceneName)) {
     await obs.call("CreateScene", { sceneName });
   }
-  await removeInputIfPresent(terminalSource);
-  await removeInputIfPresent(browserSource);
-
-  const terminalItem = await obs.call("CreateInput", {
-    sceneName,
-    inputName: terminalSource,
-    inputKind: "window_capture",
-    inputSettings: { method: 2, cursor: false, client_area: false },
-    sceneItemEnabled: true,
-  });
-  const browserItem = await obs.call("CreateInput", {
-    sceneName,
-    inputName: browserSource,
-    inputKind: "window_capture",
-    inputSettings: { method: 2, cursor: false, client_area: false },
-    sceneItemEnabled: true,
-  });
-
-  terminalWindow =
-    pickWindow(await windowValues(terminalSource), {
-      exe: terminalExe,
-      titleIncludes: terminalTitle,
-    }) ?? "";
-  if (!terminalWindow) {
-    throw new Error(`no ${terminalExe} window titled '${terminalTitle}' is open`);
+  async function getOrCreateInput(sourceName: string): Promise<{ sceneItemId: number }> {
+    try {
+      const got = await obs.call("GetSceneItemId", { sceneName, sourceName });
+      return { sceneItemId: got.sceneItemId };
+    } catch {
+      const created = await obs.call("CreateInput", {
+        sceneName,
+        inputName: sourceName,
+        inputKind: "window_capture",
+        inputSettings: { method: 2, cursor: false, client_area: false },
+        sceneItemEnabled: true,
+      });
+      return { sceneItemId: created.sceneItemId };
+    }
   }
-  await bindWindow(terminalSource, terminalWindow);
+
+  const terminalItem = await getOrCreateInput(terminalSource);
+  const browserItem = await getOrCreateInput(browserSource);
 
   const layout = buildEvidenceSplitLayout({
     width: 1080,
@@ -303,14 +359,41 @@ try {
     },
   });
 
+  // Activate the scene BEFORE binding/validating sources: OBS does not
+  // render sources in inactive scenes, so source screenshots taken earlier
+  // are black and the method-fallback logic judges in the dark.
+  await obs.call("SetCurrentProgramScene", { sceneName });
+  await sleep(750);
+
+  terminalWindow =
+    pickWindow(await windowValues(terminalSource), {
+      exe: terminalExe,
+      titleIncludes: terminalTitle,
+    }) ??
+    pickWindow(await windowValues(terminalSource), {
+      exe: "WindowsTerminal.exe",
+      titleIncludes: terminalTitle,
+    }) ??
+    pickWindow(await windowValues(terminalSource), {
+      exe: "powershell.exe",
+      titleIncludes: terminalTitle,
+    }) ?? "";
+  if (!terminalWindow) {
+    throw new Error(`no terminal window titled '${terminalTitle}' is open`);
+  }
+  console.log(`[capture] binding terminal window: ${terminalWindow}`);
+  await bindWindow(terminalSource, terminalWindow);
+
   let browserAssessment: FrameAssessment | undefined;
   if (mode === "rehearsal") {
     browserAssessment = await bindAndValidateBrowser();
   }
 
-  await obs.call("SetCurrentProgramScene", { sceneName });
-  await sleep(750);
-  await saveScreenshot(sceneName, "01-terminal-preflight.png");
+  // Validate the terminal SOURCE, not just the composed scene: a scene
+  // screenshot passes on browser pixels alone while the terminal band is
+  // blank (the 110038 rehearsal failure mode).
+  const terminalPng = await saveScreenshot(terminalSource, "01-terminal-preflight.png", 1920, 1080);
+  assertVisibleFrame(await assessPngFrame(terminalPng), `${mode} terminal source`);
 
   await obs.call("StartRecord");
   recording = true;
@@ -363,7 +446,8 @@ try {
         canvas: { width: 1080, height: 1920, fps: 30 },
         terminalWindow,
         browserWindow,
-        captureMethod: "OBS window_capture/WGC only; no display capture",
+        captureMethod: "OBS window_capture; WGC preferred, BitBlt-compat fallback under non-black pixel gate; no display capture",
+        captureMethodBySource,
         privacyCrop: { left: 0, top: 210, right: 0, bottom: 0 },
         fitMode: "OBS_BOUNDS_SCALE_INNER",
         bands: { terminal: 0.34, browser: 0.57, provenance: 0.09 },

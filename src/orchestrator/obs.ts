@@ -14,6 +14,7 @@
 import { statSync } from "node:fs";
 
 import OBSWebSocket from "obs-websocket-js";
+import { assessPngFrame } from "./frame-validation";
 import { pickWindow } from "./window-match";
 
 /**
@@ -168,8 +169,24 @@ export class RealObsAdapter implements ObsAdapter {
       fpsDenominator: 1,
     });
 
-    // 2) Ensure the scene exists.
+    // 2) Purge retained promo scenes/inputs from earlier runs, then ensure
+    //    THIS run's scene. Retained window_capture inputs hold dead capture
+    //    sessions (black frames) and RemoveInput/CreateInput on a reused name
+    //    races inside OBS — per-run fresh names sidestep both.
+    const inputList = await this.obs.call("GetInputList");
+    for (const input of inputList.inputs) {
+      const name = String((input as { inputName?: string }).inputName ?? "");
+      if (name.startsWith("flow-capture") && name !== opts.sourceName) {
+        await this.obs.call("RemoveInput", { inputName: name }).catch(() => undefined);
+      }
+    }
     const scenes = await this.obs.call("GetSceneList");
+    for (const scene of scenes.scenes) {
+      const name = String((scene as { sceneName?: string }).sceneName ?? "");
+      if (name.startsWith("promo-browser") && name !== opts.sceneName) {
+        await this.obs.call("RemoveScene", { sceneName: name }).catch(() => undefined);
+      }
+    }
     const haveScene = scenes.scenes.some(
       (s) => (s as { sceneName?: string }).sceneName === opts.sceneName,
     );
@@ -177,26 +194,35 @@ export class RealObsAdapter implements ObsAdapter {
       await this.obs.call("CreateScene", { sceneName: opts.sceneName });
     }
 
-    // 3) Ensure a window_capture input exists in the scene (WGC method=2,
-    //    cursor off). WGC reliably captures GPU-accelerated Chrome windows
-    //    that BitBlt renders black.
-    let sceneItemId: number;
-    try {
-      const got = await this.obs.call("GetSceneItemId", {
-        sceneName: opts.sceneName,
-        sourceName: opts.sourceName,
-      });
-      sceneItemId = got.sceneItemId;
-    } catch {
-      const created = await this.obs.call("CreateInput", {
-        sceneName: opts.sceneName,
-        inputName: opts.sourceName,
-        inputKind: "window_capture",
-        inputSettings: { method: 2, cursor: false, client_area: false },
-        sceneItemEnabled: true,
-      });
-      sceneItemId = created.sceneItemId;
+    // 3) Create the window_capture input FRESH every run. Never reuse a
+    //    retained input: a stale window_capture holds a dead capture session
+    //    from the previous window handle and keeps rendering black even after
+    //    SetInputSettings rebinds it (observed 2026-07-24: a freshly created
+    //    probe input captured the same Flow window fine while the retained
+    //    "flow-capture" input stayed black at stddev 0.00).
+    await this.obs
+      .call("RemoveInput", { inputName: opts.sourceName })
+      .catch(() => undefined);
+    // RemoveInput is asynchronous inside OBS; an immediate same-name
+    // CreateInput races it and fails with "source already exists". Poll the
+    // input list until the name is actually gone (a fixed 500ms was not
+    // enough with dozens of window_capture inputs loaded).
+    for (let i = 0; i < 20; i++) {
+      const list = await this.obs.call("GetInputList");
+      const stillThere = list.inputs.some(
+        (input) => (input as { inputName?: string }).inputName === opts.sourceName,
+      );
+      if (!stillThere) break;
+      await new Promise((r) => setTimeout(r, 250));
     }
+    const created = await this.obs.call("CreateInput", {
+      sceneName: opts.sceneName,
+      inputName: opts.sourceName,
+      inputKind: "window_capture",
+      inputSettings: { method: 2, cursor: false, client_area: false },
+      sceneItemEnabled: true,
+    });
+    const sceneItemId = created.sceneItemId;
 
     // 4) Resolve the LIVE window (title drifts → exact match goes black).
     const props = await this.obs.call("GetInputPropertiesListPropertyItems", {
@@ -276,6 +302,40 @@ export class RealObsAdapter implements ObsAdapter {
     await this.obs.call("SetCurrentProgramScene", {
       sceneName: opts.sceneName,
     });
+    // Allow WGC GPU texture to initialize and settle
+    await new Promise((r) => setTimeout(r, 750));
+
+    // 8) Prove the bound source delivers pixels. On this host WGC (method 2)
+    //    has produced fully black frames for a visible Chrome window
+    //    (2026-07-24, twice); BitBlt+compatibility (method 0) produced real
+    //    pixels. Prefer WGC, but fall back when the pixel gate says black.
+    //    The gate — not the capture method — is the invariant.
+    const sourceVisible = async (attempts: number): Promise<boolean> => {
+      for (let i = 0; i < attempts; i++) {
+        const png = await this.captureSourceScreenshot({
+          sourceName: opts.sourceName,
+          width: 960,
+          height: 540,
+        });
+        if ((await assessPngFrame(png)).visible) return true;
+        await new Promise((r) => setTimeout(r, 700));
+      }
+      return false;
+    };
+    if (!(await sourceVisible(3))) {
+      await this.obs.call("SetInputSettings", {
+        inputName: opts.sourceName,
+        inputSettings: { method: 0, compatibility: true },
+        overlay: true,
+      });
+      await new Promise((r) => setTimeout(r, 750));
+      if (await sourceVisible(3)) {
+        console.log(
+          `[obs] ${opts.sourceName}: WGC frames were black; fell back to BitBlt compatibility capture`,
+        );
+      }
+      // Still black? The caller's assertVisibleFrame gate fails the run.
+    }
   }
 
   async captureSourceScreenshot(opts: SourceScreenshotOptions): Promise<Buffer> {

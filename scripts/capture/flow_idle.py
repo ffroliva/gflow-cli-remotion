@@ -114,9 +114,14 @@ async def main() -> int:
         # Windows: add_signal_handler is unsupported; rely on KeyboardInterrupt.
         pass
 
-    print(f"[flow_idle] profile_dir={profile_dir}", flush=True)
-    print(f"[flow_idle] url={args.url}", flush=True)
-    print(f"[flow_idle] idle_seconds={args.seconds if args.seconds > 0 else 'indefinite'}", flush=True)
+    # Clean up stale Chrome profile lock files if present
+    for lock_name in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+        lock_path = profile_dir / lock_name
+        try:
+            if lock_path.exists() or lock_path.is_symlink():
+                lock_path.unlink(missing_ok=True)
+        except Exception:
+            pass
 
     async with async_playwright() as pw:
         # Args + add_init_script mirror UiAutomationTransport.setup(). Hiding
@@ -130,7 +135,6 @@ async def main() -> int:
             channel="chrome",  # installed Chrome, not Playwright's chromium
             args=[
                 "--disable-blink-features=AutomationControlled",
-                "--password-store=basic",
                 "--lang=en-US",
             ],
         )
@@ -138,9 +142,42 @@ async def main() -> int:
             "Object.defineProperty(navigator,'webdriver',{get:()=>undefined})",
         )
         try:
-            page = ctx.pages[0] if ctx.pages else await ctx.new_page()
+            flow_page = await ctx.new_page()
             try:
-                await page.goto(args.url, wait_until="networkidle", timeout=45_000)
+                await flow_page.goto(args.url, wait_until="networkidle", timeout=45_000)
+                await flow_page.bring_to_front()
+                # Close extraneous tabs restored from prior session so Flow is the sole active tab
+                for p in list(ctx.pages):
+                    if p != flow_page:
+                        try:
+                            await p.close()
+                        except Exception:
+                            pass
+                page = flow_page
+                # Normalize OUR OWN Chrome window only (never touch the
+                # operator's personal Chrome windows) via CDP window bounds.
+                # WGC captures black from minimized windows, so force normal
+                # state and a stable 1920x1080 outer size.
+                try:
+                    cdp = await ctx.new_cdp_session(page)
+                    win = await cdp.send("Browser.getWindowForTarget")
+                    window_id = win["windowId"]
+                    # CDP rejects size changes while not "normal", so restore
+                    # first, then set the bounds in a second call.
+                    await cdp.send(
+                        "Browser.setWindowBounds",
+                        {"windowId": window_id, "bounds": {"windowState": "normal"}},
+                    )
+                    await cdp.send(
+                        "Browser.setWindowBounds",
+                        {
+                            "windowId": window_id,
+                            "bounds": {"left": 0, "top": 0, "width": 1920, "height": 1080},
+                        },
+                    )
+                    await cdp.detach()
+                except Exception as win_err:
+                    print(f"[flow_idle] WARN window restore failed: {win_err}", flush=True)
             except Exception as e:  # noqa: BLE001 - log + continue idling
                 print(f"[flow_idle] WARN goto failed: {e}", flush=True)
             print(f"[flow_idle] window READY  title={await page.title()!r}", flush=True)

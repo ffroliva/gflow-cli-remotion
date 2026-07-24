@@ -10,11 +10,14 @@ importers:
     dependencies:
       '@remotion/bundler':
         specifier: 4.0.467
-        version: 4.0.467(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 4.0.467(@swc/helpers@0.5.15)(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/cli':
         specifier: 4.0.467
-        version: 4.0.467(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        version: 4.0.467(@swc/helpers@0.5.15)(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/google-fonts':
+        specifier: 4.0.467
+        version: 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@remotion/media':
         specifier: 4.0.467
         version: 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/paths':
@@ -938,6 +941,12 @@ packages:
 
   '@remotion/media-utils@4.0.467':
     resolution: {integrity: sha512-tTC7iACnqm+fby6tg9O8emOjvdpM/lnWWWsG4F5rOVW4d9FRoO8tXKCq7rW3nHo5JWF4VOI7SntdaHuAIONJog==}
+    peerDependencies:
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
+
+  '@remotion/media@4.0.467':
+    resolution: {integrity: sha512-xWz8umFtdFElf5Z4sHMDCkK/Or5073lhsvF1RBKVjSJfsc/tOM1LqJSZ4AVF7Grs4SCWFrEXMfH6DLODWnyhTw==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -4032,15 +4041,15 @@ snapshots:
   '@pkgjs/parseargs@0.11.0':
     optional: true
 
-  '@remotion/bundler@4.0.467(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@remotion/bundler@4.0.467(@swc/helpers@0.5.15)(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
       '@remotion/media-parser': 4.0.467
       '@remotion/studio': 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/studio-shared': 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/timeline-utils': 4.0.467
-      '@rspack/core': 1.7.6
+      '@rspack/core': 1.7.6(@swc/helpers@0.5.15)
       '@rspack/plugin-react-refresh': 1.6.1(react-refresh@0.18.0)
-      css-loader: 7.1.4(@rspack/core@1.7.6)(webpack@5.105.0(esbuild@0.28.0)(postcss@8.5.15))
+      css-loader: 7.1.4(@rspack/core@1.7.6(@swc/helpers@0.5.15))(webpack@5.105.0(esbuild@0.28.0)(postcss@8.5.15))
       esbuild: 0.28.0
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
@@ -4066,14 +4075,14 @@ snapshots:
       - webpack-cli
       - webpack-hot-middleware
 
-  '@remotion/cli@4.0.467(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@remotion/cli@4.0.467(@swc/helpers@0.5.15)(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
-      '@remotion/bundler': 4.0.467(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@remotion/bundler': 4.0.467(@swc/helpers@0.5.15)(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/media-utils': 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/player': 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/renderer': 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/studio': 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      '@remotion/studio-server': 4.0.467(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@remotion/studio-server': 4.0.467(@swc/helpers@0.5.15)(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/studio-shared': 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       dotenv: 17.3.1
       minimist: 1.2.6
@@ -4146,6 +4155,14 @@ snapshots:
       react-dom: 19.2.3(react@19.2.3)
       remotion: 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
 
+  '@remotion/media@4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+    dependencies:
+      mediabunny: 1.45.0
+      react: 19.2.3
+      react-dom: 19.2.3(react@19.2.3)
+      remotion: 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      zod: 4.3.6
+
   '@remotion/paths@4.0.467': {}
 
   '@remotion/player@4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
@@ -4184,11 +4201,11 @@ snapshots:
 
   '@remotion/streaming@4.0.467': {}
 
-  '@remotion/studio-server@4.0.467(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@remotion/studio-server@4.0.467(@swc/helpers@0.5.15)(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
       '@babel/parser': 7.24.1
       '@babel/types': 7.24.0
-      '@remotion/bundler': 4.0.467(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@remotion/bundler': 4.0.467(@swc/helpers@0.5.15)(postcss@8.5.15)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/renderer': 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@remotion/studio-shared': 4.0.467(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       memfs: 3.4.3
@@ -4389,11 +4406,13 @@ snapshots:
       '@rspack/binding-win32-ia32-msvc': 1.7.6
       '@rspack/binding-win32-x64-msvc': 1.7.6
 
-  '@rspack/core@1.7.6':
+  '@rspack/core@1.7.6(@swc/helpers@0.5.15)':
     dependencies:
       '@module-federation/runtime-tools': 0.22.0
       '@rspack/binding': 1.7.6
       '@rspack/lite-tapable': 1.1.0
+    optionalDependencies:
+      '@swc/helpers': 0.5.15
 
   '@rspack/lite-tapable@1.1.0': {}
 
@@ -5021,7 +5040,7 @@ snapshots:
 
   crypto-js@4.2.0: {}
 
-  css-loader@7.1.4(@rspack/core@1.7.6)(webpack@5.105.0(esbuild@0.28.0)(postcss@8.5.15)):
+  css-loader@7.1.4(@rspack/core@1.7.6(@swc/helpers@0.5.15))(webpack@5.105.0(esbuild@0.28.0)(postcss@8.5.15)):
     dependencies:
       icss-utils: 5.1.0(postcss@8.5.15)
       postcss: 8.5.15
@@ -5032,7 +5051,7 @@ snapshots:
       postcss-value-parser: 4.2.0
       semver: 7.8.1
     optionalDependencies:
-      '@rspack/core': 1.7.6
+      '@rspack/core': 1.7.6(@swc/helpers@0.5.15)
       webpack: 5.105.0(esbuild@0.28.0)(postcss@8.5.15)
 
   cssesc@3.0.0: {}
