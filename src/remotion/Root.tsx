@@ -37,6 +37,13 @@ import {
   JORDAN_PROMO_HEIGHT,
   JORDAN_PROMO_WIDTH,
 } from "./promo/jordanCharacterConfig";
+import { V043LaunchPromo } from "./promo/V043LaunchPromo";
+import {
+  V043_DURATION_FRAMES,
+  V043_FPS,
+  V043_HEIGHT,
+  V043_WIDTH,
+} from "./promo/v043LaunchConfig";
 import {
   FPS,
   MASTER,
@@ -51,6 +58,14 @@ import {
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="GflowLaunchV043"
+        component={V043LaunchPromo}
+        durationInFrames={V043_DURATION_FRAMES}
+        fps={V043_FPS}
+        width={V043_WIDTH}
+        height={V043_HEIGHT}
+      />
       {JORDAN_COMPOSITIONS.map((composition) => (
         <Composition
           key={composition.id}
