@@ -12,7 +12,9 @@ param(
     [string]$Aspect = "9:16",
     [ValidateSet("nano2", "nano-pro", "image4", "imagen4")]
     [string]$Model = "nano2",
-    [int]$GateTimeoutSeconds = 90
+    [int]$GateTimeoutSeconds = 90,
+    [switch]$Rehearsal,
+    [int]$RehearsalHoldSeconds = 45
 )
 
 $ErrorActionPreference = "Stop"
@@ -56,6 +58,18 @@ try {
     Write-Host "real installed CLI + headed Playwright browser" -ForegroundColor DarkGray
     Write-Host ""
     Write-Host "Recorder preflight: terminal source locked" -ForegroundColor Green
+
+    if ($Rehearsal) {
+        Write-Host "ZERO-CREDIT REHEARSAL / NO GENERATION" -ForegroundColor Yellow
+        Write-Host "PS> gflow --version" -ForegroundColor White
+        & gflow --version
+        Write-Host "PS> gflow image t2i `"$Prompt`"" -ForegroundColor White
+        Write-Host "    --aspect $Aspect --model $Model --count 1 --profile $ProfileName" -ForegroundColor White
+        Start-Sleep -Seconds $RehearsalHoldSeconds
+        Set-Content -LiteralPath $exitCodePath -Value 0 -Encoding ascii
+        return
+    }
+
     Write-Host "Waiting for OBS to release the live command..." -ForegroundColor Yellow
 
     $gateDeadline = (Get-Date).AddSeconds($GateTimeoutSeconds)

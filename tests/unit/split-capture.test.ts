@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCaptureNames,
+  buildEvidenceSplitLayout,
   buildVerticalSplitLayout,
   isRecordingGateReady,
 } from "../../src/orchestrator/split-capture";
+
+describe("buildEvidenceSplitLayout()", () => {
+  it("partitions 9:16 into the approved 34/57/9 evidence bands", () => {
+    const layout = buildEvidenceSplitLayout({ width: 1080, height: 1920 });
+    expect(layout).toEqual({
+      terminal: { positionX: 0, positionY: 0, boundsWidth: 1080, boundsHeight: 653 },
+      browser: { positionX: 0, positionY: 653, boundsWidth: 1080, boundsHeight: 1094 },
+      provenance: { positionX: 0, positionY: 1747, boundsWidth: 1080, boundsHeight: 173 },
+    });
+  });
+});
 
 describe("buildVerticalSplitLayout()", () => {
   it("partitions a 9:16 canvas into terminal and browser panels", () => {

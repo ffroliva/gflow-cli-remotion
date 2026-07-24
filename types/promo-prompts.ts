@@ -12,4 +12,5 @@ export const PROMO_PROMPTS: readonly string[] = [
   "minimalist Scandinavian living room, warm window light",
   "macro shot of dewdrops on a spider web at sunrise",
   "vintage 1970s film aesthetic of a roadside diner at dusk",
+  "a luminous hummingbird hovering beside a trumpet flower, cinematic macro photography",
 ];

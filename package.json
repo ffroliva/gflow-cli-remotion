@@ -9,6 +9,7 @@
     "@remotion/bundler": "4.0.467",
     "@remotion/cli": "4.0.467",
     "@remotion/google-fonts": "4.0.467",
+    "@remotion/media": "4.0.467",
     "@remotion/paths": "4.0.467",
     "@remotion/player": "4.0.467",
     "@remotion/shapes": "4.0.467",
