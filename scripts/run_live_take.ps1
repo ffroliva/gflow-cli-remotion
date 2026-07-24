@@ -52,13 +52,20 @@ pnpm exec tsx scripts/record-live-split.mts `
     Tee-Object -FilePath (Join-Path $outDir "recorder.log")
 if ($LASTEXITCODE -ne 0) { throw "live record-live-split failed (exit $LASTEXITCODE); see $outDir/recorder.log" }
 
-Write-Host "=== Step 4: Browser-band flicker check (dark frames must be ~0) ===" -ForegroundColor Cyan
+Write-Host "=== Step 4: Browser-band flicker check ===" -ForegroundColor Cyan
+# Interpretation matters: contiguous dark BLOCKS are legitimate (pre-launch,
+# dark-theme empty pages, post-close tail). FLICKER = isolated dark frames
+# interleaved with content — the BitBlt failure signature. Report the
+# per-second distribution so the operator can tell the two apart.
 $master = Get-ChildItem -LiteralPath $outDir -Filter "*live-master.mp4" | Select-Object -First 1 -ExpandProperty FullName
-$dark = (ffmpeg -v info -i $master -vf "crop=1080:1000:0:660,blackframe=amount=95:threshold=32" -f null - 2>&1 |
-    Select-String "blackframe").Count
-Write-Host "Dark browser-band frames: $dark"
-if ($dark -gt 15) {
-    Write-Warning "FLICKER DETECTED ($dark dark frames) — capture likely fell back to BitBlt; review recorder.log before using this take."
+$darkSeconds = ffmpeg -v info -i $master -vf "crop=1080:1000:0:660,blackframe=amount=95:threshold=32" -f null - 2>&1 |
+    Select-String -Pattern "t:([0-9.]+)" | ForEach-Object { [int][double]$_.Matches[0].Groups[1].Value }
+$bySecond = $darkSeconds | Group-Object | Sort-Object { [int]$_.Name }
+Write-Host "Dark browser-band frames by second (30 = fully dark second, expected at lead-in/tail):"
+Write-Host (($bySecond | ForEach-Object { "$($_.Name)s:$($_.Count)" }) -join " ")
+$flickery = ($bySecond | Where-Object { $_.Count -ge 3 -and $_.Count -le 27 }).Count
+if ($flickery -gt 3) {
+    Write-Warning "FLICKER SIGNATURE: $flickery seconds with PARTIAL dark frames (content/dark interleaving) — likely BitBlt fallback; check captureMethodBySource in capture-manifest.json."
 }
 
 Write-Host ""
