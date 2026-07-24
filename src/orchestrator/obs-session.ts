@@ -43,6 +43,11 @@ export interface RecordSessionOptions {
    *  source is a Python child's READY-sentinel watcher. If omitted,
    *  prepareBrowserScene runs immediately (legacy record-promo behavior). */
   windowReady?: Promise<void>;
+  /** Runs after source binding and before OBS begins recording. */
+  beforeRecording?: (context: {
+    adapter: ObsAdapter;
+    scene: BrowserSceneOptions;
+  }) => Promise<void>;
 }
 
 export interface RecordSessionResult {
@@ -60,7 +65,7 @@ export async function recordSession(
   opts: RecordSessionOptions,
   run: () => Promise<void>,
 ): Promise<RecordSessionResult> {
-  const { adapter, masterPath, dryRun = false, scene, windowReady } = opts;
+  const { adapter, masterPath, dryRun = false, scene, windowReady, beforeRecording } = opts;
   const sceneOpts: BrowserSceneOptions = { ...DEFAULT_BROWSER_SCENE, ...scene };
 
   let actualMasterPath: string | null = null;
@@ -72,6 +77,9 @@ export async function recordSession(
       await windowReady;
     }
     await adapter.prepareBrowserScene(sceneOpts);
+    if (beforeRecording !== undefined) {
+      await beforeRecording({ adapter, scene: sceneOpts });
+    }
     await adapter.startRecording();
     try {
       await run();

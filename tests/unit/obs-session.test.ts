@@ -78,4 +78,54 @@ describe("recordSession", () => {
     await sessionP;
     expect(order).toEqual(["prepareBrowserScene"]);
   });
+
+  it("runs beforeRecording after scene preparation and before StartRecord", async () => {
+    const fake = new FakeObsAdapter();
+    await recordSession(
+      {
+        adapter: fake,
+        masterPath: "/tmp/m.mp4",
+        dryRun: true,
+        beforeRecording: async ({ adapter, scene }) => {
+          expect(scene.sourceName).toBe("flow-capture");
+          await adapter.captureSourceScreenshot({
+            sourceName: scene.sourceName,
+            width: scene.width,
+            height: scene.height,
+          });
+        },
+      },
+      async () => undefined,
+    );
+    expect(fake.calls.map(([name]) => name)).toEqual([
+      "connect",
+      "prepareBrowserScene",
+      "captureSourceScreenshot",
+      "startRecording",
+      "stopRecording",
+      "disconnect",
+    ]);
+  });
+
+  it("never starts recording when beforeRecording rejects", async () => {
+    const fake = new FakeObsAdapter();
+    await expect(
+      recordSession(
+        {
+          adapter: fake,
+          masterPath: "/tmp/m.mp4",
+          dryRun: true,
+          beforeRecording: async () => {
+            throw new Error("black browser source");
+          },
+        },
+        async () => undefined,
+      ),
+    ).rejects.toThrow("black browser source");
+    expect(fake.calls.map(([name]) => name)).toEqual([
+      "connect",
+      "prepareBrowserScene",
+      "disconnect",
+    ]);
+  });
 });

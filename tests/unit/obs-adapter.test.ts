@@ -35,6 +35,16 @@ describe("FakeObsAdapter", () => {
     expect(typeof fake.disconnect).toBe("function");
   });
 
+  it("captures a named source screenshot through the adapter contract", async () => {
+    const fake: ObsAdapter = new FakeObsAdapter();
+    const png = await fake.captureSourceScreenshot({
+      sourceName: "flow-capture",
+      width: 1920,
+      height: 1080,
+    });
+    expect(png).toEqual(Buffer.from("fake-png"));
+  });
+
   it("starts with an empty call log per instance", () => {
     const a = new FakeObsAdapter();
     const b = new FakeObsAdapter();
