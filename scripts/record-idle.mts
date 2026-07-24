@@ -19,11 +19,18 @@
 
 import "dotenv/config"; // OBS_WS_PASSWORD from .env
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import { scrubEnv } from "../src/orchestrator/env-scrub";
+import { passingAssessment } from "../src/orchestrator/capture-preflight";
+import {
+  assessPngFrame,
+  assertVisibleFrame,
+  type FrameAssessment,
+} from "../src/orchestrator/frame-validation";
 import { RealObsAdapter } from "../src/orchestrator/obs";
 import { recordSession } from "../src/orchestrator/obs-session";
 import { resolveOutRoot } from "../src/orchestrator/run-paths";
@@ -89,6 +96,8 @@ const pythonIdleSeconds = readyTimeout + recordSeconds + 5;
 const outRoot = resolveOutRoot(runId);
 mkdirSync(outRoot, { recursive: true });
 const masterPath = join(outRoot, "master.mp4");
+const screenshotPath = join(outRoot, "browser-preflight.png");
+let assessment: FrameAssessment | null = null;
 
 console.log(`[record-idle] runId=${runId}`);
 console.log(`[record-idle] master=${masterPath}`);
@@ -163,7 +172,21 @@ let recordError: Error | null = null;
 
 try {
   const { actualMasterPath } = await recordSession(
-    { adapter: obs, masterPath, windowReady: ready },
+    {
+      adapter: obs,
+      masterPath,
+      windowReady: ready,
+      beforeRecording: async ({ adapter, scene }) => {
+        const png = await adapter.captureSourceScreenshot({
+          sourceName: scene.sourceName,
+          width: scene.width,
+          height: scene.height,
+        });
+        writeFileSync(screenshotPath, png);
+        assessment = await assessPngFrame(png);
+        assertVisibleFrame(assessment, "zero-credit Flow browser source");
+      },
+    },
     async () => {
       console.log(`[record-idle] recording for ${recordSeconds}s -> ${masterPath}`);
       await new Promise((r) => setTimeout(r, recordSeconds * 1000));
@@ -172,6 +195,28 @@ try {
   if (actualMasterPath !== masterPath) {
     console.log(`[record-idle] copied master ${actualMasterPath} -> ${masterPath}`);
   }
+  if (assessment === null) {
+    throw new Error("record-idle produced no frame assessment");
+  }
+  writeFileSync(
+    join(outRoot, "capture-preflight.json"),
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        profile,
+        passedAt: new Date().toISOString(),
+        screenshotPath,
+        screenshotSha256: createHash("sha256")
+          .update(readFileSync(screenshotPath))
+          .digest("hex")
+          .toUpperCase(),
+        assessment: passingAssessment(assessment),
+      },
+      null,
+      2,
+    ),
+    "utf8",
+  );
 } catch (e) {
   recordError = e instanceof Error ? e : new Error(String(e));
   console.error(`[record-idle] FAILED: ${recordError.message}`);
