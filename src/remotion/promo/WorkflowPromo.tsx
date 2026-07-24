@@ -515,7 +515,7 @@ export const WorkflowPromo: React.FC<WorkflowPromoProps> = ({ closer }) => {
         background: COLORS.bgDark,
       }}
     >
-      <Sequence durationInFrames={BEAT_T2I_FRAMES} from={0}>
+      <Sequence durationInFrames={BEAT_T2I_FRAMES}>
         <BeatT2I />
       </Sequence>
       <Sequence

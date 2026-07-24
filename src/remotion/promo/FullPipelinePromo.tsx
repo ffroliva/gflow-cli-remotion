@@ -221,7 +221,6 @@ const CommandCard: React.FC<{
                   fontSize: 28,
                   color: COLORS.accent,
                   opacity: doneOpacity < 1 ? 1 : 0,
-                  transition: "opacity 0.3s",
                 }}
               >
                 {spinnerChar}
@@ -710,7 +709,7 @@ export const FullPipelinePromo: React.FC<FullPipelineProps> = ({
 
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Sequence from={0} durationInFrames={INTRO_F}>
+      <Sequence durationInFrames={INTRO_F}>
         <Intro hook={hook} />
       </Sequence>
       <Sequence from={A1_START} durationInFrames={A1_F}>
