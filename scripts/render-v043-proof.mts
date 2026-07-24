@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
@@ -18,15 +18,28 @@ if (!Number.isInteger(sourceStartFrame) || sourceStartFrame < 0) {
 }
 const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
-const props = JSON.stringify({
-  liveCapture: values.capture,
-  sourceStartFrame,
-  playbackRate: 2.6,
-});
+
+const publicDir = join(process.cwd(), "public/promo/v043-rehearsal");
+mkdirSync(publicDir, { recursive: true });
+const targetPublicMaster = join(publicDir, "live-master.mp4");
+copyFileSync(resolve(values.capture), targetPublicMaster);
+
+const propsPath = join(out, "props.json");
+writeFileSync(
+  propsPath,
+  JSON.stringify({
+    liveCapture: "promo/v043-rehearsal/live-master.mp4",
+    sourceStartFrame,
+    playbackRate: 2.6,
+  }, null, 2),
+  "utf8"
+);
 
 function run(command: string, args: string[]): void {
-  const result = spawnSync(command, args, { stdio: "inherit", shell: false });
-  if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} exited ${result.status}`);
+  const result = spawnSync(command, args, { stdio: "inherit", shell: process.platform === "win32" });
+  if (result.status !== null && result.status !== 0) {
+    throw new Error(`${command} ${args.join(" ")} exited ${result.status}`);
+  }
 }
 
 const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
@@ -34,7 +47,7 @@ const ffmpeg = process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";
 
 run(pnpm, [
   "exec", "remotion", "render", "src/remotion/index.ts", "V043LiveProofBench",
-  join(out, "proof-option-a.mp4"), "--props", props, "--codec", "h264", "--crf", "18",
+  join(out, "proof-option-a.mp4"), "--props", propsPath, "--codec", "h264", "--crf", "18",
 ]);
 
 const checkpoints = [
@@ -46,7 +59,7 @@ const checkpoints = [
 for (const [name, frame] of checkpoints) {
   run(pnpm, [
     "exec", "remotion", "still", "src/remotion/index.ts", "V043LiveProofBench",
-    join(out, `${name}.png`), "--frame", String(frame), "--props", props,
+    join(out, `${name}.png`), "--frame", String(frame), "--props", propsPath,
   ]);
 }
 run(ffmpeg, [
@@ -56,3 +69,16 @@ run(ffmpeg, [
   "[0:v]scale=540:960[a];[1:v]scale=540:960[b];[2:v]scale=540:960[c];[3:v]scale=540:960[d];[a][b]hstack[top];[c][d]hstack[bottom];[top][bottom]vstack",
   join(out, "contact-sheet.png"),
 ]);
+
+function toFileUrl(p: string): string {
+  return `file:///${resolve(p).replace(/\\/g, "/")}`;
+}
+
+console.log("\n=======================================================");
+console.log("PROOF BENCHMARK RENDER COMPLETE");
+console.log(`Video:         ${toFileUrl(join(out, "proof-option-a.mp4"))}`);
+console.log(`Contact Sheet: ${toFileUrl(join(out, "contact-sheet.png"))}`);
+for (const [name] of checkpoints) {
+  console.log(`Still (${name}): ${toFileUrl(join(out, `${name}.png`))}`);
+}
+console.log("=======================================================\n");

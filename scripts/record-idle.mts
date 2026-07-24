@@ -176,6 +176,13 @@ try {
       adapter: obs,
       masterPath,
       windowReady: ready,
+      // Per-run fresh scene/source names: retained window_capture inputs hold
+      // dead capture sessions and render black; reusing a fixed name also
+      // races RemoveInput/CreateInput inside OBS.
+      scene: {
+        sceneName: `promo-browser-${runId}`,
+        sourceName: `flow-capture-${runId}`,
+      },
       beforeRecording: async ({ adapter, scene }) => {
         const png = await adapter.captureSourceScreenshot({
           sourceName: scene.sourceName,
