@@ -38,7 +38,14 @@ import {
   JORDAN_PROMO_WIDTH,
 } from "./promo/jordanCharacterConfig";
 import { V043LaunchPromo } from "./promo/V043LaunchPromo";
+import { V043LiveProofBench } from "./promo/V043LiveProofBench";
 import {
+  V043_PROOF_DURATION_FRAMES,
+  V043_PROOF_PLAYBACK_RATE,
+  v043LiveProofSchema,
+} from "./promo/v043ProofConfig";
+import {
+  V043_ASSETS,
   V043_DURATION_FRAMES,
   V043_FPS,
   V043_HEIGHT,
@@ -58,6 +65,20 @@ import {
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="V043LiveProofBench"
+        component={V043LiveProofBench}
+        durationInFrames={V043_PROOF_DURATION_FRAMES}
+        fps={V043_FPS}
+        width={V043_WIDTH}
+        height={V043_HEIGHT}
+        schema={v043LiveProofSchema}
+        defaultProps={{
+          liveCapture: V043_ASSETS.liveCapture,
+          sourceStartFrame: 0,
+          playbackRate: V043_PROOF_PLAYBACK_RATE,
+        }}
+      />
       <Composition
         id="GflowLaunchV043"
         component={V043LaunchPromo}

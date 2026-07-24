@@ -16,6 +16,12 @@ export interface VerticalSplitLayout {
   browser: CapturePanel;
 }
 
+export interface EvidenceSplitLayout {
+  terminal: CapturePanel;
+  browser: CapturePanel;
+  provenance: CapturePanel;
+}
+
 export interface CaptureNames {
   scene: string;
   terminal: string;
@@ -38,6 +44,38 @@ export function buildCaptureNames(runName: string): CaptureNames {
     scene: `gflow-live-portrait-${safeRunName}`,
     terminal: `gflow-live-terminal-${safeRunName}`,
     browser: `gflow-live-browser-${safeRunName}`,
+  };
+}
+
+export function buildEvidenceSplitLayout({
+  width,
+  height,
+}: {
+  width: number;
+  height: number;
+}): EvidenceSplitLayout {
+  const terminalHeight = Math.round(height * 0.34);
+  const provenanceHeight = Math.round(height * 0.09);
+  const browserHeight = height - terminalHeight - provenanceHeight;
+  return {
+    terminal: {
+      positionX: 0,
+      positionY: 0,
+      boundsWidth: width,
+      boundsHeight: terminalHeight,
+    },
+    browser: {
+      positionX: 0,
+      positionY: terminalHeight,
+      boundsWidth: width,
+      boundsHeight: browserHeight,
+    },
+    provenance: {
+      positionX: 0,
+      positionY: terminalHeight + browserHeight,
+      boundsWidth: width,
+      boundsHeight: provenanceHeight,
+    },
   };
 }
 

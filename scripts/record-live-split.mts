@@ -15,10 +15,16 @@ import {
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
+import { assertFreshCapturePreflight } from "../src/orchestrator/capture-preflight";
+import {
+  type FrameAssessment,
+  assessPngFrame,
+  assertVisibleFrame,
+} from "../src/orchestrator/frame-validation";
 import { waitForStableSize } from "../src/orchestrator/obs";
 import {
   buildCaptureNames,
-  buildVerticalSplitLayout,
+  buildEvidenceSplitLayout,
   isRecordingGateReady,
 } from "../src/orchestrator/split-capture";
 import { pickWindow } from "../src/orchestrator/window-match";
@@ -30,14 +36,26 @@ const { values } = parseArgs({
     "terminal-exe": { type: "string", default: "powershell.exe" },
     "gflow-version": { type: "string", default: "unknown" },
     "max-ms": { type: "string", default: "300000" },
+    mode: { type: "string", default: "live" },
+    profile: { type: "string" },
+    "preflight-report": { type: "string" },
+    "record-seconds": { type: "string", default: "8" },
   },
 });
 
-if (!values.out || !values["terminal-title"]) {
-  throw new Error("--out and --terminal-title are required");
+if (!values.out || !values["terminal-title"] || !values.profile || !values["preflight-report"]) {
+  throw new Error("--out, --terminal-title, --profile and --preflight-report are required");
 }
 if (!process.env.OBS_WS_PASSWORD) {
   throw new Error("OBS_WS_PASSWORD is required");
+}
+const mode = values.mode;
+if (mode !== "rehearsal" && mode !== "live") {
+  throw new Error("--mode must be rehearsal or live");
+}
+const recordSeconds = Number(values["record-seconds"]);
+if (!Number.isFinite(recordSeconds) || recordSeconds <= 0) {
+  throw new Error("--record-seconds must be positive");
 }
 
 const outDir = resolve(values.out);
@@ -58,6 +76,18 @@ if (staleSentinel) {
   throw new Error(`--out must be a fresh run directory; found ${basename(staleSentinel)}`);
 }
 
+const preflight = assertFreshCapturePreflight(
+  JSON.parse(readFileSync(resolve(values["preflight-report"]), "utf8")),
+  values.profile,
+);
+const preflightPng = readFileSync(preflight.screenshotPath);
+const preflightSha256 = createHash("sha256").update(preflightPng).digest("hex").toUpperCase();
+if (preflightSha256 !== preflight.screenshotSha256) {
+  throw new Error("capture preflight screenshot hash mismatch");
+}
+assertVisibleFrame(await assessPngFrame(preflightPng), "fresh zero-credit preflight screenshot");
+console.log(`[capture] accepted preflight ${preflight.passedAt} for ${preflight.profile}`);
+
 const obs = new OBSWebSocket();
 const sleep = (ms: number) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 
@@ -71,15 +101,22 @@ function sha256File(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex").toUpperCase();
 }
 
-async function saveScreenshot(sourceName: string, fileName: string): Promise<void> {
+async function saveScreenshot(
+  sourceName: string,
+  fileName: string,
+  width = 1080,
+  height = 1920,
+): Promise<Buffer> {
   const response = await obs.call("GetSourceScreenshot", {
     sourceName,
     imageFormat: "png",
-    imageWidth: 1080,
-    imageHeight: 1920,
+    imageWidth: width,
+    imageHeight: height,
     imageCompressionQuality: -1,
   });
-  writeFileSync(join(outDir, fileName), decodeScreenshot(response.imageData));
+  const decoded = decodeScreenshot(response.imageData);
+  writeFileSync(join(outDir, fileName), decoded);
+  return decoded;
 }
 
 async function removeInputIfPresent(inputName: string): Promise<void> {
@@ -150,10 +187,45 @@ async function waitForRecordingActive(timeoutMs: number): Promise<void> {
   throw new Error("OBS did not report active recording before the command gate timeout");
 }
 
+async function applyTopOnlyBrowserCrop(sourceName: string, topCrop = 210): Promise<void> {
+  const filterSettings = {
+    relative: true,
+    left: 0,
+    top: topCrop,
+    right: 0,
+    bottom: 0,
+  };
+  await obs.call("CreateSourceFilter", {
+    sourceName,
+    filterName: "gflow-live-v043-privacy-crop",
+    filterKind: "crop_filter",
+    filterSettings,
+  }).catch(async () => {
+    await obs.call("SetSourceFilterSettings", {
+      sourceName,
+      filterName: "gflow-live-v043-privacy-crop",
+      filterSettings,
+      overlay: false,
+    });
+  });
+}
+
 let recording = false;
 let actualMasterPath = "";
 let terminalWindow = "";
 let browserWindow = "";
+
+async function bindAndValidateBrowser(): Promise<FrameAssessment> {
+  browserWindow = await waitForFlowWindow(60_000);
+  await bindWindow(browserSource, browserWindow);
+  await applyTopOnlyBrowserCrop(browserSource, 210);
+  await sleep(1_500);
+  const browserPng = await saveScreenshot(browserSource, "02-browser-bound.png", 1920, 870);
+  const result = await assessPngFrame(browserPng);
+  assertVisibleFrame(result, `${mode} Flow browser source`);
+  console.log(`[capture] bound live browser window: ${browserWindow}`);
+  return result;
+}
 
 try {
   await obs.connect("ws://127.0.0.1:4455", process.env.OBS_WS_PASSWORD, {
@@ -206,10 +278,9 @@ try {
   }
   await bindWindow(terminalSource, terminalWindow);
 
-  const layout = buildVerticalSplitLayout({
+  const layout = buildEvidenceSplitLayout({
     width: 1080,
     height: 1920,
-    terminalRatio: 0.38,
   });
   await obs.call("SetSceneItemTransform", {
     sceneName,
@@ -228,9 +299,15 @@ try {
       ...layout.browser,
       alignment: 5,
       boundsAlignment: 0,
-      boundsType: "OBS_BOUNDS_SCALE_OUTER",
+      boundsType: "OBS_BOUNDS_SCALE_INNER",
     },
   });
+
+  let browserAssessment: FrameAssessment | undefined;
+  if (mode === "rehearsal") {
+    browserAssessment = await bindAndValidateBrowser();
+  }
+
   await obs.call("SetCurrentProgramScene", { sceneName });
   await sleep(750);
   await saveScreenshot(sceneName, "01-terminal-preflight.png");
@@ -238,42 +315,17 @@ try {
   await obs.call("StartRecord");
   recording = true;
   await waitForRecordingActive(10_000);
-  writeFileSync(gatePath, new Date().toISOString(), "utf8");
-  console.log(`[capture] recording started; released ${basename(gatePath)}`);
 
-  browserWindow = await waitForFlowWindow(60_000);
-  await bindWindow(browserSource, browserWindow);
-  await obs.call("CreateSourceFilter", {
-    sourceName: browserSource,
-    filterName: "gflow-live-v043-privacy-crop",
-    filterKind: "crop_filter",
-    filterSettings: {
-      relative: true,
-      left: 430,
-      top: 80,
-      right: 430,
-      bottom: 0,
-    },
-  }).catch(async () => {
-    await obs.call("SetSourceFilterSettings", {
-      sourceName: browserSource,
-      filterName: "gflow-live-v043-privacy-crop",
-      filterSettings: {
-        relative: true,
-        left: 430,
-        top: 80,
-        right: 430,
-        bottom: 0,
-      },
-      overlay: false,
-    });
-  });
-  await sleep(1_500);
-  await saveScreenshot(sceneName, "02-browser-bound.png");
-  console.log(`[capture] bound live browser window: ${browserWindow}`);
+  if (mode === "rehearsal") {
+    await sleep(recordSeconds * 1_000);
+  } else {
+    writeFileSync(gatePath, new Date().toISOString(), "utf8");
+    console.log(`[capture] recording started; released ${basename(gatePath)}`);
+    browserAssessment = await bindAndValidateBrowser();
+    await waitForFile(donePath, maxMs);
+    await sleep(6_000);
+  }
 
-  await waitForFile(donePath, maxMs);
-  await sleep(6_000);
   await saveScreenshot(sceneName, "03-live-run-final.png");
 
   const stopped = await obs.call("StopRecord");
@@ -287,7 +339,7 @@ try {
 
   const exitCode = existsSync(exitCodePath)
     ? Number(readFileSync(exitCodePath, "utf8").trim())
-    : 1;
+    : mode === "rehearsal" ? 0 : 1;
   const generatedDir = join(outDir, "generated");
   const generatedArtifacts = existsSync(generatedDir)
     ? readdirSync(generatedDir)
@@ -312,7 +364,12 @@ try {
         terminalWindow,
         browserWindow,
         captureMethod: "OBS window_capture/WGC only; no display capture",
-        privacyCrop: { left: 430, top: 80, right: 430, bottom: 0 },
+        privacyCrop: { left: 0, top: 210, right: 0, bottom: 0 },
+        fitMode: "OBS_BOUNDS_SCALE_INNER",
+        bands: { terminal: 0.34, browser: 0.57, provenance: 0.09 },
+        preflightReport: resolve(values["preflight-report"]),
+        browserAssessment,
+        mode,
         obsVersion: version.obsVersion,
         masterPath,
         masterBytes: statSync(masterPath).size,

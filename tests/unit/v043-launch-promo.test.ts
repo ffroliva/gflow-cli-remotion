@@ -42,3 +42,17 @@ describe("v0.43 launch promo contract", () => {
     });
   });
 });
+
+import {
+  V043_PROOF_DURATION_FRAMES,
+  V043_PROOF_PLAYBACK_RATE,
+  V043_PROOF_BANDS,
+} from "../../src/remotion/promo/v043ProofConfig";
+
+describe("v0.43 proof config contract", () => {
+  it("defines the approved 12-second Option A proof", () => {
+    expect(V043_PROOF_DURATION_FRAMES).toBe(360);
+    expect(V043_PROOF_PLAYBACK_RATE).toBe(2.6);
+    expect(V043_PROOF_BANDS).toEqual({ terminal: 0.34, browser: 0.57, provenance: 0.09 });
+  });
+});
