@@ -120,14 +120,6 @@ async function saveScreenshot(
   return decoded;
 }
 
-async function removeInputIfPresent(inputName: string): Promise<void> {
-  try {
-    await obs.call("RemoveInput", { inputName });
-  } catch {
-    // A fresh OBS profile has no previous input with this name.
-  }
-}
-
 async function windowValues(inputName: string): Promise<string[]> {
   const response = await obs.call("GetInputPropertiesListPropertyItems", {
     inputName,
