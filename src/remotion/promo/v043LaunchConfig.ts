@@ -37,3 +37,30 @@ export const V043_BEAT_STARTS = (() => {
     return start;
   });
 })();
+
+export function typedCharacterCount(
+  frame: number,
+  startFrame: number,
+  framesPerCharacter: number,
+  length: number,
+): number {
+  return Math.max(0, Math.min(length, Math.floor((frame - startFrame) / framesPerCharacter)));
+}
+
+export type ScreenshotGeometry = {
+  sourceWidth: number;
+  sourceHeight: number;
+  renderWidth: number;
+  viewportHeight: number;
+  requestedPan: number;
+};
+
+export const V043_SCREENSHOT_GEOMETRY = {
+  landing: { sourceWidth: 1440, sourceHeight: 3270, renderWidth: 760, viewportHeight: 1068, requestedPan: 210 },
+  docs: { sourceWidth: 1440, sourceHeight: 1894, renderWidth: 760, viewportHeight: 988, requestedPan: 210 },
+} satisfies Record<string, ScreenshotGeometry>;
+
+export function clampedImagePan(geometry: ScreenshotGeometry): number {
+  const scaledHeight = (geometry.sourceHeight / geometry.sourceWidth) * geometry.renderWidth;
+  return Math.min(geometry.requestedPan, Math.max(0, scaledHeight - geometry.viewportHeight));
+}
