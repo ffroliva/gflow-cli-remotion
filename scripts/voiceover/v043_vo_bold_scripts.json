@@ -1,0 +1,21 @@
+{
+  "rate": "-4%",
+  "_beat_map": "0-4s hook | 4-10s website+docs | 10-32s live proof | 32-39s release claims | 39-45s CTA",
+  "variants": [
+    {
+      "id": "v043-bold-agent",
+      "voice": "en-US-AndrewNeural",
+      "text": "What if Claude could make films for you? It can. gflow puts Google Flow in your terminal — and in your agent's hands. Flow in the browser is powerful, but slow: menus, clicks, copy-paste. gflow solves that. One command in, finished media out — every asset organized on your machine. Right now it's generating an image, live. Videos work exactly the same way. Nano Banana two, Nano Banana Pro, and Veo — driven by your agent over MCP. Constantly updated — and if anything breaks, just raise a ticket. Try gflow today."
+    },
+    {
+      "id": "v043-bold-bestway",
+      "voice": "en-US-BrianNeural",
+      "text": "Google Flow from the CLI is the fastest way to create AI images and video. Let Claude, Codex, or Gemini drive your movie-making workflow, while you keep full control of every asset. This is a real live run: one command, and gflow drives Flow end to end — image rendered, downloaded, catalogued. Nano Banana two, Nano Banana Pro, Veo — all scriptable, MCP-native, and fully documented. It's open source and constantly updated. Hit a problem? Raise a ticket. Try gflow — you won't regret it."
+    },
+    {
+      "id": "v043-bold-filmmaker",
+      "voice": "en-US-EmmaNeural",
+      "text": "You can now direct films from your terminal. gflow is the open-source CLI that tames Google Flow — no menus, no clicking, no lost assets. Your agent writes the commands, Flow does the rendering, and everything lands organized on your machine. This is a real run: one command becomes a finished image — and videos work exactly the same. Nano Banana two, Nano Banana Pro, and Veo, at the tip of your fingers. MCP-ready, fully documented, constantly updated. Give it a try — no regrets."
+    }
+  ]
+}
