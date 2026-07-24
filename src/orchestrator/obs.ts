@@ -360,15 +360,30 @@ export class RealObsAdapter implements ObsAdapter {
     await this.obs.call("StartRecord");
   }
   async stopRecording(): Promise<string> {
-    // obs-websocket v5 StopRecord returns { outputPath: string } — the actual
-    // file the recording landed in. Caller copies/renames to its target.
+    // StopRecord returns when OBS INITIATES the stop, not when the muxer has
+    // finished the file. A size-stability poll alone is racy: finalization can
+    // stall writes long enough to look "stable" and a copy then truncates the
+    // master (observed 2026-07-24: 6.1MB partial of a 10.7MB recording).
+    // Authoritative signal: RecordStateChanged → OBS_WEBSOCKET_OUTPUT_STOPPED.
+    const outputStopped = new Promise<void>((resolveStop) => {
+      const handler = (data: { outputState: string }) => {
+        if (data.outputState === "OBS_WEBSOCKET_OUTPUT_STOPPED") {
+          this.obs.off("RecordStateChanged", handler);
+          resolveStop();
+        }
+      };
+      this.obs.on("RecordStateChanged", handler);
+      setTimeout(() => {
+        this.obs.off("RecordStateChanged", handler);
+        resolveStop();
+      }, 15_000);
+    });
     const res = (await this.obs.call("StopRecord")) as { outputPath?: string };
     if (!res.outputPath) {
       throw new Error("OBS StopRecord did not return outputPath");
     }
-    // StopRecord returns when OBS initiates the stop, NOT when the muxer has
-    // finished writing the file. Wait for the file size to stabilize before
-    // returning so the caller can safely copy/probe it.
+    await outputStopped;
+    // Belt over braces: confirm the finalized file is present and settled.
     await waitForStableSize(res.outputPath, { timeoutMs: 10_000, intervalMs: 250 });
     return res.outputPath;
   }

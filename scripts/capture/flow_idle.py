@@ -143,6 +143,8 @@ async def main() -> int:
         )
         try:
             flow_page = await ctx.new_page()
+            window_guard_cdp = None
+            window_guard_id = None
             try:
                 await flow_page.goto(args.url, wait_until="networkidle", timeout=45_000)
                 await flow_page.bring_to_front()
@@ -160,6 +162,7 @@ async def main() -> int:
                 # state and a stable 1920x1080 outer size.
                 try:
                     cdp = await ctx.new_cdp_session(page)
+                    window_guard_cdp = cdp
                     win = await cdp.send("Browser.getWindowForTarget")
                     window_id = win["windowId"]
                     # CDP rejects size changes while not "normal", so restore
@@ -175,22 +178,47 @@ async def main() -> int:
                             "bounds": {"left": 0, "top": 0, "width": 1920, "height": 1080},
                         },
                     )
-                    await cdp.detach()
+                    window_guard_id = window_id
                 except Exception as win_err:
                     print(f"[flow_idle] WARN window restore failed: {win_err}", flush=True)
             except Exception as e:  # noqa: BLE001 - log + continue idling
                 print(f"[flow_idle] WARN goto failed: {e}", flush=True)
             print(f"[flow_idle] window READY  title={await page.title()!r}", flush=True)
 
-            if args.seconds > 0:
+            async def _reassert_window_normal() -> None:
+                # A minimized window is not composited by Windows, so BOTH
+                # OBS capture methods (WGC and BitBlt) record black. Guard
+                # our own window against an accidental minimize mid-take.
+                if window_guard_cdp is None or window_guard_id is None:
+                    return
                 try:
-                    await asyncio.wait_for(stop.wait(), timeout=args.seconds)
-                    print("[flow_idle] SIGINT received; closing early", flush=True)
-                except asyncio.TimeoutError:
-                    print(f"[flow_idle] idle window of {args.seconds}s elapsed", flush=True)
-            else:
-                await stop.wait()
-                print("[flow_idle] SIGINT received; closing", flush=True)
+                    await window_guard_cdp.send(
+                        "Browser.setWindowBounds",
+                        {"windowId": window_guard_id, "bounds": {"windowState": "normal"}},
+                    )
+                except Exception:
+                    pass
+
+            async def _idle(total_seconds: float) -> bool:
+                """Idle in 3s slices, re-asserting window state. True on SIGINT."""
+                deadline = asyncio.get_running_loop().time() + total_seconds if total_seconds > 0 else None
+                while deadline is None or asyncio.get_running_loop().time() < deadline:
+                    slice_s = 3.0
+                    if deadline is not None:
+                        slice_s = min(slice_s, deadline - asyncio.get_running_loop().time())
+                        if slice_s <= 0:
+                            return False
+                    try:
+                        await asyncio.wait_for(stop.wait(), timeout=slice_s)
+                        return True
+                    except asyncio.TimeoutError:
+                        await _reassert_window_normal()
+                return False
+
+            if await _idle(args.seconds):
+                print("[flow_idle] SIGINT received; closing early", flush=True)
+            elif args.seconds > 0:
+                print(f"[flow_idle] idle window of {args.seconds}s elapsed", flush=True)
         finally:
             await ctx.close()
             print("[flow_idle] context closed", flush=True)

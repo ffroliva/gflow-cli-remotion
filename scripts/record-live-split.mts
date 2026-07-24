@@ -28,7 +28,8 @@ import {
   buildEvidenceSplitLayout,
   isRecordingGateReady,
 } from "../src/orchestrator/split-capture";
-import { pickWindow } from "../src/orchestrator/window-match";
+import { parseWindowValue, pickWindow } from "../src/orchestrator/window-match";
+import { spawn } from "node:child_process";
 
 const { values } = parseArgs({
   options: {
@@ -203,13 +204,58 @@ async function waitForFlowWindow(timeoutMs: number): Promise<string> {
   );
 }
 
-async function waitForFile(path: string, timeoutMs: number): Promise<void> {
-  const started = Date.now();
-  while (Date.now() - started < timeoutMs) {
-    if (existsSync(path)) return;
-    await sleep(500);
+/** Un-minimize a window by its exact title (SW_RESTORE). A minimized window
+ *  is not composited by Windows, so BOTH capture methods record black —
+ *  this is the recovery for an accidental minimize mid-take. Exact-title
+ *  match keeps us away from the operator's own windows; restore is benign. */
+function restoreWindowByTitle(windowValue: string): void {
+  // OBS encodes ':' inside window titles as '#3A'.
+  const title = parseWindowValue(windowValue).title.split("#3A").join(":");
+  const script =
+    `Add-Type -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int c);'; ` +
+    `Get-Process | Where-Object { $_.MainWindowTitle -eq '${title.replace(/'/g, "''")}' } | ` +
+    `ForEach-Object { [U.W]::ShowWindowAsync($_.MainWindowHandle, 9) | Out-Null }`;
+  spawn("powershell.exe", ["-NoProfile", "-Command", script], { stdio: "ignore" });
+}
+
+async function sourceLooksVisible(inputName: string): Promise<boolean> {
+  try {
+    const response = await obs.call("GetSourceScreenshot", {
+      sourceName: inputName,
+      imageFormat: "png",
+      imageWidth: 480,
+      imageHeight: 270,
+      imageCompressionQuality: -1,
+    });
+    return (await assessPngFrame(decodeScreenshot(response.imageData))).visible;
+  } catch {
+    return true; // never let a sampling hiccup disturb an active take
   }
-  throw new Error(`timed out waiting for ${basename(path)}`);
+}
+
+const blackWarned = new Set<string>();
+
+/** Mid-recording watchdog tick: if a source went black (window minimized or
+ *  closed), attempt an auto-restore and log once. Never aborts the take. */
+async function guardSourcesOnce(): Promise<void> {
+  const guarded: Array<[string, string]> = [
+    [terminalSource, terminalWindow],
+    [browserSource, browserWindow],
+  ];
+  for (const [source, window] of guarded) {
+    if (!window) continue;
+    if (await sourceLooksVisible(source)) {
+      blackWarned.delete(source);
+      continue;
+    }
+    restoreWindowByTitle(window);
+    if (!blackWarned.has(source)) {
+      blackWarned.add(source);
+      console.warn(
+        `[capture] ${source} went black mid-recording (window minimized or closed) — auto-restore attempted`,
+      );
+    }
+  }
 }
 
 async function waitForRecordingActive(timeoutMs: number): Promise<void> {
@@ -392,20 +438,48 @@ try {
   await waitForRecordingActive(10_000);
 
   if (mode === "rehearsal") {
-    await sleep(recordSeconds * 1_000);
+    const recordUntil = Date.now() + recordSeconds * 1_000;
+    while (Date.now() < recordUntil) {
+      await sleep(Math.min(2_000, recordUntil - Date.now()));
+      await guardSourcesOnce();
+    }
   } else {
     writeFileSync(gatePath, new Date().toISOString(), "utf8");
     console.log(`[capture] recording started; released ${basename(gatePath)}`);
     browserAssessment = await bindAndValidateBrowser();
-    await waitForFile(donePath, maxMs);
+    const doneDeadline = Date.now() + maxMs;
+    while (!existsSync(donePath)) {
+      if (Date.now() > doneDeadline) {
+        throw new Error(`timed out waiting for ${basename(donePath)}`);
+      }
+      await sleep(2_000);
+      await guardSourcesOnce();
+    }
     await sleep(6_000);
   }
 
   await saveScreenshot(sceneName, "03-live-run-final.png");
 
+  // Wait for OBS to CONFIRM the muxer finished (OUTPUT_STOPPED) before
+  // copying — StopRecord returns at stop-initiation and a size-stability
+  // poll alone can pass during a finalization stall, truncating the master.
+  const outputStopped = new Promise<void>((resolveStop) => {
+    const handler = (data: { outputState: string }) => {
+      if (data.outputState === "OBS_WEBSOCKET_OUTPUT_STOPPED") {
+        obs.off("RecordStateChanged", handler);
+        resolveStop();
+      }
+    };
+    obs.on("RecordStateChanged", handler);
+    setTimeout(() => {
+      obs.off("RecordStateChanged", handler);
+      resolveStop();
+    }, 15_000);
+  });
   const stopped = await obs.call("StopRecord");
   recording = false;
   actualMasterPath = stopped.outputPath;
+  await outputStopped;
   await waitForStableSize(actualMasterPath, { timeoutMs: 15_000, intervalMs: 500 });
   const masterPath = join(outDir, `gflow-${gflowVersion}-live-master.mp4`);
   if (resolve(actualMasterPath) !== resolve(masterPath)) {
