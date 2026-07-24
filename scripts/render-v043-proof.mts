@@ -9,12 +9,17 @@ const { values } = parseArgs({
     out: { type: "string" },
     capture: { type: "string", default: "promo/v043-live/gflow-0.43.0-live-master.mp4" },
     "source-start-frame": { type: "string", default: "0" },
+    "playback-rate": { type: "string", default: "2.6" },
   },
 });
 if (!values.out) throw new Error("--out is required");
 const sourceStartFrame = Number(values["source-start-frame"]);
 if (!Number.isInteger(sourceStartFrame) || sourceStartFrame < 0) {
   throw new Error("--source-start-frame must be a non-negative integer");
+}
+const playbackRate = Number(values["playback-rate"]);
+if (!Number.isFinite(playbackRate) || playbackRate < 1 || playbackRate > 4) {
+  throw new Error("--playback-rate must be between 1 and 4");
 }
 const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
@@ -30,7 +35,7 @@ writeFileSync(
   JSON.stringify({
     liveCapture: "promo/v043-rehearsal/live-master.mp4",
     sourceStartFrame,
-    playbackRate: 2.6,
+    playbackRate,
   }, null, 2),
   "utf8"
 );
