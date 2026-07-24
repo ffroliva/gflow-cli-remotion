@@ -73,6 +73,12 @@ export interface BrowserSceneOptions {
   cropRight?: number;
 }
 
+export type SourceScreenshotOptions = {
+  sourceName: string;
+  width: number;
+  height: number;
+};
+
 export interface ObsAdapter {
   connect(): Promise<void>;
   /**
@@ -81,6 +87,8 @@ export interface ObsAdapter {
    * size cannot change while an output is active).
    */
   prepareBrowserScene(opts: BrowserSceneOptions): Promise<void>;
+  /** Capture the currently bound source pixels as a decoded PNG. */
+  captureSourceScreenshot(opts: SourceScreenshotOptions): Promise<Buffer>;
   /**
    * Start recording. The output path is determined by OBS's own configured
    * output mode (Simple Output / Advanced Output / Custom FFmpeg) — we do NOT
@@ -102,6 +110,10 @@ export class FakeObsAdapter implements ObsAdapter {
   }
   async prepareBrowserScene(opts: BrowserSceneOptions): Promise<void> {
     this.calls.push(["prepareBrowserScene", opts.sceneName, opts.sourceName]);
+  }
+  async captureSourceScreenshot(opts: SourceScreenshotOptions): Promise<Buffer> {
+    this.calls.push(["captureSourceScreenshot", opts.sourceName, opts.width, opts.height]);
+    return Buffer.from("fake-png");
   }
   async startRecording(): Promise<void> {
     this.calls.push(["startRecording"]);
@@ -264,6 +276,19 @@ export class RealObsAdapter implements ObsAdapter {
     await this.obs.call("SetCurrentProgramScene", {
       sceneName: opts.sceneName,
     });
+  }
+
+  async captureSourceScreenshot(opts: SourceScreenshotOptions): Promise<Buffer> {
+    const response = await this.obs.call("GetSourceScreenshot", {
+      sourceName: opts.sourceName,
+      imageFormat: "png",
+      imageWidth: opts.width,
+      imageHeight: opts.height,
+      imageCompressionQuality: -1,
+    });
+    const encoded = response.imageData.split(",", 2)[1];
+    if (!encoded) throw new Error("OBS returned an invalid screenshot data URL");
+    return Buffer.from(encoded, "base64");
   }
 
   async startRecording(): Promise<void> {
