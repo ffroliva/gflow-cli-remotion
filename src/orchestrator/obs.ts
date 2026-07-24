@@ -322,7 +322,10 @@ export class RealObsAdapter implements ObsAdapter {
       }
       return false;
     };
-    if (!(await sourceVisible(3))) {
+    // Long WGC runway: a fresh window takes seconds to deliver frames, and
+    // the BitBlt fallback flickers dark frames on GPU Chrome (304 dark
+    // frames in 26s measured vs 0 under WGC).
+    if (!(await sourceVisible(10))) {
       await this.obs.call("SetInputSettings", {
         inputName: opts.sourceName,
         inputSettings: { method: 0, compatibility: true },

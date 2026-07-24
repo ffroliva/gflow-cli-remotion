@@ -157,7 +157,12 @@ async function bindWindow(
     overlay: false,
   });
   captureMethodBySource[inputName] = 2;
-  if (await sourceVisible(inputName, 3)) return;
+  // WGC needs several seconds to start delivering frames for a freshly
+  // created window (a live-mode Chrome is bound moments after it spawns).
+  // Give WGC a long runway: BitBlt "works" but flickers dark frames on
+  // GPU-accelerated Chrome (measured 304 dark frames in 26s vs 0 for WGC),
+  // so falling back is a quality loss reserved for genuine WGC failure.
+  if (await sourceVisible(inputName, 10)) return;
   await obs.call("SetInputSettings", {
     inputName,
     inputSettings: { method: 0, compatibility: true },
@@ -166,7 +171,9 @@ async function bindWindow(
   captureMethodBySource[inputName] = 0;
   await sleep(750);
   if (await sourceVisible(inputName, 3)) {
-    console.log(`[capture] ${inputName}: WGC frames were black; using BitBlt compatibility capture`);
+    console.warn(
+      `[capture] ${inputName}: WGC never delivered after ~10s; using BitBlt compatibility capture (EXPECT dark-frame flicker on Chrome)`,
+    );
   }
   // Still black? The assertVisibleFrame gates downstream fail the run.
 }

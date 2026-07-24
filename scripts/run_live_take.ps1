@@ -52,6 +52,15 @@ pnpm exec tsx scripts/record-live-split.mts `
     Tee-Object -FilePath (Join-Path $outDir "recorder.log")
 if ($LASTEXITCODE -ne 0) { throw "live record-live-split failed (exit $LASTEXITCODE); see $outDir/recorder.log" }
 
+Write-Host "=== Step 4: Browser-band flicker check (dark frames must be ~0) ===" -ForegroundColor Cyan
+$master = Get-ChildItem -LiteralPath $outDir -Filter "*live-master.mp4" | Select-Object -First 1 -ExpandProperty FullName
+$dark = (ffmpeg -v info -i $master -vf "crop=1080:1000:0:660,blackframe=amount=95:threshold=32" -f null - 2>&1 |
+    Select-String "blackframe").Count
+Write-Host "Dark browser-band frames: $dark"
+if ($dark -gt 15) {
+    Write-Warning "FLICKER DETECTED ($dark dark frames) — capture likely fell back to BitBlt; review recorder.log before using this take."
+}
+
 Write-Host ""
 Write-Host "=== LIVE TAKE COMPLETE ===" -ForegroundColor Green
 Write-Host "Run directory: $outDir"
