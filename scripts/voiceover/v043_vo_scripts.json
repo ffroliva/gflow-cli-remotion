@@ -1,0 +1,21 @@
+{
+  "rate": "-4%",
+  "_beat_map": "0-4s hook | 4-10s website+docs | 10-32s live proof (auth, live run, download) | 32-39s release claims | 39-45s CTA",
+  "variants": [
+    {
+      "id": "v043-emma",
+      "voice": "en-US-EmmaNeural",
+      "text": "What if Google Flow lived in your terminal? Meet gflow — an open-source CLI that drives Google Flow end to end. Authenticate once with gflow auth login. From then on, one command generates images or videos. This is a real live run: gflow spins up a browser, drives Flow for you, and streams every step to your terminal. The finished image downloads straight to your machine — or into your own storage. Version zero forty-three adds MCP-native tools, persistent instructions, and private incident diagnostics. It's free and open source. Give it a try — and tell me what breaks."
+    },
+    {
+      "id": "v043-andrew",
+      "voice": "en-US-AndrewNeural",
+      "text": "What if Google Flow lived in your terminal? Meet gflow — an open-source CLI that drives Google Flow end to end. Authenticate once with gflow auth login. From then on, one command generates images or videos. This is a real live run: gflow spins up a browser, drives Flow for you, and streams every step to your terminal. The finished image downloads straight to your machine — or into your own storage. Version zero forty-three adds MCP-native tools, persistent instructions, and private incident diagnostics. It's free and open source. Give it a try — and tell me what breaks."
+    },
+    {
+      "id": "v043-brian-direct",
+      "voice": "en-US-BrianNeural",
+      "text": "You live in the terminal — your AI images should too. This is gflow, an open-source CLI for Google Flow. Log in once with gflow auth login, then every generation is one command away. Watch: this is live — gflow launches the browser, drives Flow, and logs every step while the image renders. Seconds later it's on your disk, or in your own storage bucket. Version zero forty-three ships MCP-native tools, persistent instructions, and private incident diagnostics. Free, open source, scriptable. Go break it — then tell me about it."
+    }
+  ]
+}
