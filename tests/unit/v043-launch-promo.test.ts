@@ -56,3 +56,23 @@ describe("v0.43 proof config contract", () => {
     expect(V043_PROOF_BANDS).toEqual({ terminal: 0.34, browser: 0.57, provenance: 0.09 });
   });
 });
+
+import {
+  clampedImagePan,
+  typedCharacterCount,
+  V043_SCREENSHOT_GEOMETRY,
+} from "../../src/remotion/promo/v043LaunchConfig";
+
+describe("v0.43 launch promo polish helpers", () => {
+  it("types gflow at an even six-frame cadence", () => {
+    expect([52, 58, 64, 70, 76, 82].map((frame) => typedCharacterCount(frame, 52, 6, 5))).toEqual([
+      0, 1, 2, 3, 4, 5,
+    ]);
+  });
+
+  it("never pans an image beyond its scaled overflow", () => {
+    expect(clampedImagePan(V043_SCREENSHOT_GEOMETRY.landing)).toBe(210);
+    expect(clampedImagePan(V043_SCREENSHOT_GEOMETRY.docs)).toBeGreaterThan(11);
+    expect(clampedImagePan(V043_SCREENSHOT_GEOMETRY.docs)).toBeLessThan(12);
+  });
+});

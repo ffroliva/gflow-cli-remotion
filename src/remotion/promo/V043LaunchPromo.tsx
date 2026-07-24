@@ -15,6 +15,9 @@ import {
   V043_BEAT_STARTS,
   V043_CLAIMS,
   V043_FPS,
+  V043_SCREENSHOT_GEOMETRY,
+  clampedImagePan,
+  typedCharacterCount,
 } from "./v043LaunchConfig";
 
 const COLORS = {
@@ -178,7 +181,7 @@ const HookScene: React.FC = () => {
   const duration = V043_BEATS[0].frames;
   const titleIn = enter(frame, 5, 28);
   const cardIn = enter(frame, 28, 42);
-  const typed = "gflow".slice(0, Math.floor(enter(frame, 52, 38) * 5));
+  const typed = "gflow".slice(0, typedCharacterCount(frame, 52, 6, 5));
 
   return (
     <AbsoluteFill style={{ opacity: sceneOpacity(frame, duration) }}>
@@ -265,9 +268,10 @@ const BrowserCard: React.FC<{
   top: number;
   width: number;
   height: number;
-}> = ({ src, title, frame, delay, rotate, left, top, width, height }) => {
+  maxPan: number;
+}> = ({ src, title, frame, delay, rotate, left, top, width, height, maxPan }) => {
   const cardIn = enter(frame, delay, 34);
-  const scroll = interpolate(frame, [delay + 30, 168], [0, -210], clamp);
+  const scroll = interpolate(frame, [delay + 30, 168], [0, -maxPan], clamp);
   return (
     <WindowChrome
       title={title}
@@ -342,17 +346,19 @@ const ProofScene: React.FC = () => {
         top={520}
         width={760}
         height={1130}
+        maxPan={clampedImagePan(V043_SCREENSHOT_GEOMETRY.landing)}
       />
       <BrowserCard
         src={V043_ASSETS.docs}
         title="ffroliva.github.io/gflow-cli/docs"
         frame={frame}
         delay={55}
-        rotate={2.5}
-        left={292}
-        top={690}
+        rotate={2.8}
+        left={296}
+        top={680}
         width={760}
         height={1050}
+        maxPan={clampedImagePan(V043_SCREENSHOT_GEOMETRY.docs)}
       />
       <div
         style={{
