@@ -387,7 +387,10 @@ const LiveCaptureScene: React.FC = () => {
         src={staticFile(V043_ASSETS.liveCapture)}
         muted
         playbackRate={2.6}
-        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        // contain, never cover: the live master is already composed as the
+        // approved 34/57/9 evidence split; cover-cropping it discards the
+        // terminal/provenance evidence the proof exists to show.
+        style={{ width: "100%", height: "100%", objectFit: "contain" }}
       />
       <div
         style={{
