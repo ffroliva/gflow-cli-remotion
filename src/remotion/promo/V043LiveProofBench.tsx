@@ -17,7 +17,7 @@ export const V043LiveProofBench: FC<V043LiveProofProps> = ({
       trimBefore={sourceStartFrame}
       playbackRate={playbackRate}
       muted
-      style={{ width: "100%", height: "100%", objectFit: "contain" }}
+      style={{ width: "100%", height: "100%" }}
     />
     <div
       style={{
