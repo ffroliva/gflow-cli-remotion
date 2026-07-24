@@ -33,13 +33,12 @@ describe("v0.43 launch promo contract", () => {
     expect(V043_BEATS.at(-1)?.label).toContain("Unofficial alpha");
   });
 
-  it("references the approved screenshots and tracked generation artifacts", () => {
+  it("references the approved screenshots and the genuine v0.43 live run", () => {
     expect(V043_ASSETS).toEqual({
       landing: "promo/v043-launch/landing.png",
       docs: "promo/v043-launch/docs.png",
-      firstFrame: "promo/stacky-002/01-predawn.jpg",
-      endFrame: "promo/stacky-002/02-sunrise.jpg",
-      video: "promo/stacky-002/03-video.mp4",
+      liveCapture: "promo/v043-live/gflow-0.43.0-live-master.mp4",
+      generatedImage: "promo/v043-live/generated-hummingbird.jpg",
     });
   });
 });

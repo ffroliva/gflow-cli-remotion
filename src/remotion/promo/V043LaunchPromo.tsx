@@ -173,113 +173,6 @@ const WindowChrome: React.FC<{
   </div>
 );
 
-const TerminalPanel: React.FC<{
-  command: string;
-  lines: readonly string[];
-  badge: string;
-  typeFrames?: number;
-}> = ({ command, lines, badge, typeFrames = 82 }) => {
-  const frame = useCurrentFrame();
-  const progress = interpolate(frame, [10, typeFrames], [0, 1], clamp);
-  const visible = command.slice(0, Math.floor(command.length * progress));
-  const blink = Math.floor(frame / 12) % 2 === 0;
-
-  return (
-    <AbsoluteFill
-      style={{
-        height: 768,
-        padding: "122px 54px 42px",
-        boxSizing: "border-box",
-        background: "linear-gradient(150deg, #11140f, #080908)",
-        borderBottom: `1px solid ${COLORS.line}`,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 32,
-          fontFamily: MONO,
-          fontSize: 17,
-          color: COLORS.muted,
-        }}
-      >
-        <span>~/gflow/demo</span>
-        <span
-          style={{
-            padding: "8px 13px",
-            borderRadius: 99,
-            color: COLORS.cyan,
-            border: "1px solid rgba(121,217,210,.32)",
-            background: "rgba(121,217,210,.08)",
-          }}
-        >
-          {badge}
-        </span>
-      </div>
-      <div
-        style={{
-          fontFamily: MONO,
-          fontSize: 27,
-          lineHeight: 1.5,
-          color: COLORS.paper,
-          whiteSpace: "pre-wrap",
-          wordBreak: "break-word",
-          minHeight: 170,
-        }}
-      >
-        <span style={{ color: COLORS.amber }}>$ </span>
-        {visible}
-        <span style={{ color: COLORS.amber, opacity: blink ? 1 : 0 }}>▌</span>
-      </div>
-      <div style={{ marginTop: 18, display: "grid", gap: 10 }}>
-        {lines.map((line, index) => {
-          const lineIn = enter(frame, typeFrames + 10 + index * 14, 12);
-          return (
-            <div
-              key={line}
-              style={{
-                opacity: lineIn,
-                transform: `translateY(${(1 - lineIn) * 8}px)`,
-                color: line.startsWith("✓") ? COLORS.success : COLORS.muted,
-                fontFamily: MONO,
-                fontSize: 20,
-                lineHeight: 1.35,
-              }}
-            >
-              {line}
-            </div>
-          );
-        })}
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-const ArtifactTag: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div
-    style={{
-      position: "absolute",
-      left: 42,
-      bottom: 42,
-      zIndex: 8,
-      padding: "13px 18px",
-      borderRadius: 99,
-      color: COLORS.paper,
-      background: "rgba(6,7,6,.72)",
-      border: "1px solid rgba(255,255,255,.17)",
-      backdropFilter: "blur(12px)",
-      fontFamily: MONO,
-      fontSize: 17,
-      letterSpacing: 1.1,
-      textTransform: "uppercase",
-    }}
-  >
-    {children}
-  </div>
-);
-
 const HookScene: React.FC = () => {
   const frame = useCurrentFrame();
   const duration = V043_BEATS[0].frames;
@@ -478,129 +371,77 @@ const ProofScene: React.FC = () => {
   );
 };
 
-const ImageScene: React.FC = () => {
+const LiveCaptureScene: React.FC = () => {
   const frame = useCurrentFrame();
-  const duration = V043_BEATS[2].frames;
-  const reveal = enter(frame, 92, 34);
-  const drift = interpolate(frame, [92, duration], [1.055, 1], clamp);
+  const duration = V043_BEATS[2].frames + V043_BEATS[3].frames;
+  const artifactIn = enter(frame, 570, 24);
   return (
-    <AbsoluteFill style={{ opacity: sceneOpacity(frame, duration) }}>
-      <Background warm />
-      <BrandBar section="01 · text → image" />
-      <TerminalPanel
-        badge="timing compressed"
-        command={'gflow image t2i "stickman at 5am …" \\\n  --reference-entity stacky --aspect 9:16'}
-        lines={[
-          "[headed] opening Google Flow",
-          "[reference] stacky · visual identity attached",
-          "✓ saved 01-predawn.jpg",
-        ]}
+    <AbsoluteFill style={{ opacity: sceneOpacity(frame, duration), background: COLORS.ink }}>
+      <OffthreadVideo
+        src={staticFile(V043_ASSETS.liveCapture)}
+        muted
+        playbackRate={2.6}
+        style={{ width: "100%", height: "100%", objectFit: "cover" }}
       />
-      <AbsoluteFill
+      <div
         style={{
-          top: 768,
-          height: 1152,
-          padding: 34,
-          boxSizing: "border-box",
-          background: COLORS.panelWarm,
+          position: "absolute",
+          left: 38,
+          bottom: 42,
+          zIndex: 12,
+          padding: "12px 16px",
+          borderRadius: 99,
+          color: COLORS.paper,
+          background: "rgba(6,7,6,.76)",
+          border: "1px solid rgba(255,255,255,.18)",
+          fontFamily: MONO,
+          fontSize: 16,
+          letterSpacing: 1.1,
+          textTransform: "uppercase",
         }}
       >
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            borderRadius: 30,
-            overflow: "hidden",
-            border: `1px solid ${COLORS.line}`,
-            boxShadow: "0 30px 100px rgba(0,0,0,.55)",
-            opacity: reveal,
-            transform: `scale(${interpolate(reveal, [0, 1], [0.94, 1])})`,
-          }}
-        >
-          <Img
-            src={staticFile(V043_ASSETS.firstFrame)}
-            style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${drift})` }}
-          />
-          <ArtifactTag>real run artifact · initial frame</ArtifactTag>
-        </div>
-      </AbsoluteFill>
-    </AbsoluteFill>
-  );
-};
-
-const VideoScene: React.FC = () => {
-  const frame = useCurrentFrame();
-  const duration = V043_BEATS[3].frames;
-  const mediaIn = enter(frame, 72, 24);
-  const swap = enter(frame, 58, 22);
-  const videoStart = 96;
-  return (
-    <AbsoluteFill style={{ opacity: sceneOpacity(frame, duration) }}>
-      <Background />
-      <BrandBar section="02 · image → video" />
-      <TerminalPanel
-        badge="start + end frame"
-        typeFrames={88}
-        command={'gflow video i2v 01-predawn.jpg "rise and stretch" \\\n  --end-frame 02-sunrise.jpg --duration 8'}
-        lines={[
-          "[frames] initial + final image attached",
-          "[headed] generation submitted",
-          "✓ saved 03-video.mp4 · 8 seconds",
-        ]}
-      />
-      <AbsoluteFill
+        live e2e · obs window capture · 2.6×
+      </div>
+      <div
         style={{
-          top: 768,
-          height: 1152,
-          padding: 34,
-          boxSizing: "border-box",
-          background: "#0b0c0a",
+          position: "absolute",
+          left: 22,
+          right: 22,
+          top: 738,
+          bottom: 22,
+          zIndex: 10,
+          padding: 18,
+          borderRadius: 28,
+          overflow: "hidden",
+          background: COLORS.ink,
+          border: `1px solid ${COLORS.line}`,
+          boxShadow: "0 30px 100px rgba(0,0,0,.7)",
+          opacity: artifactIn,
+          transform: `translateY(${(1 - artifactIn) * 28}px)`,
         }}
       >
+        <Img
+          src={staticFile(V043_ASSETS.generatedImage)}
+          style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 18 }}
+        />
         <div
           style={{
-            position: "relative",
-            width: "100%",
-            height: "100%",
-            borderRadius: 30,
-            overflow: "hidden",
-            border: `1px solid ${COLORS.line}`,
-            opacity: mediaIn,
-            boxShadow: "0 30px 100px rgba(0,0,0,.65)",
+            position: "absolute",
+            right: 34,
+            top: 34,
+            padding: "12px 16px",
+            borderRadius: 99,
+            color: COLORS.paper,
+            background: "rgba(6,7,6,.76)",
+            border: "1px solid rgba(255,255,255,.18)",
+            fontFamily: MONO,
+            fontSize: 17,
+            textTransform: "uppercase",
           }}
         >
-          <Img
-            src={staticFile(swap < 0.55 ? V043_ASSETS.firstFrame : V043_ASSETS.endFrame)}
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
-          <Sequence from={videoStart} durationInFrames={264} premountFor={V043_FPS}>
-            <OffthreadVideo
-              src={staticFile(V043_ASSETS.video)}
-              muted
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
-          </Sequence>
-          <div
-            style={{
-              position: "absolute",
-              top: 34,
-              right: 34,
-              padding: "12px 16px",
-              borderRadius: 99,
-              color: frame >= videoStart ? COLORS.success : COLORS.amberSoft,
-              background: "rgba(6,7,6,.7)",
-              border: "1px solid rgba(255,255,255,.16)",
-              fontFamily: MONO,
-              fontSize: 16,
-              textTransform: "uppercase",
-              letterSpacing: 1.4,
-            }}
-          >
-            {frame >= videoStart ? "real output · playing" : swap < 0.55 ? "start frame" : "end frame"}
-          </div>
-          <ArtifactTag>real run artifact · image-to-video</ArtifactTag>
+          fresh artifact · same live run
         </div>
-      </AbsoluteFill>
+      </div>
     </AbsoluteFill>
   );
 };
@@ -848,11 +689,12 @@ export const V043LaunchPromo: React.FC = () => (
     <Sequence from={V043_BEAT_STARTS[1]} durationInFrames={V043_BEATS[1].frames} premountFor={V043_FPS}>
       <ProofScene />
     </Sequence>
-    <Sequence from={V043_BEAT_STARTS[2]} durationInFrames={V043_BEATS[2].frames} premountFor={V043_FPS}>
-      <ImageScene />
-    </Sequence>
-    <Sequence from={V043_BEAT_STARTS[3]} durationInFrames={V043_BEATS[3].frames} premountFor={V043_FPS}>
-      <VideoScene />
+    <Sequence
+      from={V043_BEAT_STARTS[2]}
+      durationInFrames={V043_BEATS[2].frames + V043_BEATS[3].frames}
+      premountFor={V043_FPS}
+    >
+      <LiveCaptureScene />
     </Sequence>
     <Sequence from={V043_BEAT_STARTS[4]} durationInFrames={V043_BEATS[4].frames} premountFor={V043_FPS}>
       <ReleaseScene />

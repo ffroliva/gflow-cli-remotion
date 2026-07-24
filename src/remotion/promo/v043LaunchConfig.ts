@@ -11,9 +11,8 @@ export const V043_CLAIMS = [
 export const V043_ASSETS = {
   landing: "promo/v043-launch/landing.png",
   docs: "promo/v043-launch/docs.png",
-  firstFrame: "promo/stacky-002/01-predawn.jpg",
-  endFrame: "promo/stacky-002/02-sunrise.jpg",
-  video: "promo/stacky-002/03-video.mp4",
+  liveCapture: "promo/v043-live/gflow-0.43.0-live-master.mp4",
+  generatedImage: "promo/v043-live/generated-hummingbird.jpg",
 } as const;
 
 export const V043_BEATS = [
