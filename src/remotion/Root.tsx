@@ -13,6 +13,7 @@ import {
   GFLOW_INTRO_SHORT_DURATION,
   GFLOW_INTRO_SHORT_SIZE,
 } from "./promo/GflowIntroShort";
+import { MaintainerIntro, MAINTAINER_INTRO_DURATION, maintainerIntroSchema } from "./promo/MaintainerIntro";
 import { GflowMovieShort, GFLOW_MOVIE_SHORT_DURATION, gflowMovieShortSchema } from "./promo/GflowMovieShort";
 import {
   FPS,
@@ -96,6 +97,16 @@ export const RemotionRoot: React.FC = () => {
         height={GFLOW_INTRO_SHORT_SIZE.height}
         schema={gflowMovieShortSchema}
         defaultProps={{ avatarSrc: undefined, sceneSrcs: undefined }}
+      />
+      <Composition
+        id="MaintainerIntro"
+        component={MaintainerIntro}
+        durationInFrames={MAINTAINER_INTRO_DURATION}
+        fps={FPS}
+        width={1920}
+        height={1080}
+        schema={maintainerIntroSchema}
+        defaultProps={{ avatarSrc: undefined }}
       />
     </>
   );
