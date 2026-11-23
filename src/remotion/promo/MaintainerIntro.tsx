@@ -53,19 +53,24 @@ const LowerThird: React.FC = () => {
 
 const CHAPTERS = ["prompt", "character", "clips", "edit"];
 
+/** The four steps as a vertical timeline in the left column (clear of the presenter's head). */
 const Chapters: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
-    <div style={{ position: "absolute", left: 80, top: 80, display: "flex", alignItems: "center", gap: 18 }}>
+    <div style={{ position: "absolute", left: 80, top: 90, display: "flex", flexDirection: "column" }}>
       {CHAPTERS.map((ch, i) => {
-        const s = spring({ frame: frame - 20 - i * 18, fps, config: { damping: 18 } });
+        const s = spring({ frame: frame - 20 - i * 24, fps, config: { damping: 18 } });
+        const last = i === CHAPTERS.length - 1;
         return (
-          <div key={ch} style={{ display: "flex", alignItems: "center", gap: 18, opacity: s, transform: `translateY(${(1 - s) * 20}px)` }}>
-            <div style={{ ...panel, padding: "14px 26px", fontFamily: mono, fontSize: 34, color: c.fg }}>
-              <span style={{ color: c.accent }}>{i + 1}</span> {ch}
+          <div key={ch} style={{ display: "flex", alignItems: "stretch", gap: 22, opacity: s, transform: `translateX(${(1 - s) * -30}px)` }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 44 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 22, background: c.accent, color: c.bg, fontFamily: mono, fontWeight: 700, fontSize: 26, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                {i + 1}
+              </div>
+              {last ? null : <div style={{ width: 4, flex: 1, minHeight: 34, background: c.accent, opacity: 0.6 }} />}
             </div>
-            {i < CHAPTERS.length - 1 ? <div style={{ fontFamily: sans, fontSize: 40, color: c.accent }}>→</div> : null}
+            <div style={{ ...panel, alignSelf: "flex-start", padding: "8px 24px", fontFamily: mono, fontSize: 34, color: c.fg, marginBottom: last ? 0 : 22 }}>{ch}</div>
           </div>
         );
       })}
@@ -95,10 +100,10 @@ const Ticks: React.FC = () => {
 const EndCard: React.FC = () => {
   const s = useIn(10);
   return (
-    <div style={{ position: "absolute", right: 80, top: 90, ...panel, padding: "30px 40px", textAlign: "center", opacity: s, transform: `scale(${0.92 + 0.08 * s})` }}>
-      <div style={{ fontFamily: mono, fontWeight: 700, fontSize: 46, color: c.accent }}>uv tool install gflow-cli</div>
-      <div style={{ fontFamily: sans, fontWeight: 600, fontSize: 34, color: c.fg, marginTop: 18 }}>github.com/ffroliva/gflow-cli</div>
-      <div style={{ fontFamily: sans, fontSize: 24, color: c.dim, marginTop: 16 }}>Independent open-source project · not affiliated with Google</div>
+    <div style={{ position: "absolute", left: 70, top: 90, width: 700, ...panel, padding: "28px 34px", opacity: s, transform: `translateX(${(1 - s) * -40}px)` }}>
+      <div style={{ fontFamily: mono, fontWeight: 700, fontSize: 38, color: c.accent }}>uv tool install gflow-cli</div>
+      <div style={{ fontFamily: sans, fontWeight: 600, fontSize: 32, color: c.fg, marginTop: 16 }}>github.com/ffroliva/gflow-cli</div>
+      <div style={{ fontFamily: sans, fontSize: 22, color: c.dim, marginTop: 14 }}>Independent open-source project · not affiliated with Google</div>
     </div>
   );
 };
