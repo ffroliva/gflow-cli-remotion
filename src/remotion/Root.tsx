@@ -13,6 +13,7 @@ import {
   GFLOW_INTRO_SHORT_DURATION,
   GFLOW_INTRO_SHORT_SIZE,
 } from "./promo/GflowIntroShort";
+import { GflowMovieShort, GFLOW_MOVIE_SHORT_DURATION, gflowMovieShortSchema } from "./promo/GflowMovieShort";
 import {
   FPS,
   MASTER,
@@ -85,6 +86,16 @@ export const RemotionRoot: React.FC = () => {
         height={GFLOW_INTRO_SHORT_SIZE.height}
         schema={gflowIntroShortSchema}
         defaultProps={{ avatarSrc: undefined, resultSrc: undefined }}
+      />
+      <Composition
+        id="GflowMovieShort"
+        component={GflowMovieShort}
+        durationInFrames={GFLOW_MOVIE_SHORT_DURATION}
+        fps={FPS}
+        width={GFLOW_INTRO_SHORT_SIZE.width}
+        height={GFLOW_INTRO_SHORT_SIZE.height}
+        schema={gflowMovieShortSchema}
+        defaultProps={{ avatarSrc: undefined, sceneSrcs: undefined }}
       />
     </>
   );

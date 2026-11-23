@@ -37,10 +37,10 @@ const { fontFamily: monoFace } = loadJetBrains("normal", {
   weights: ["400", "700"],
   subsets: ["latin"],
 });
-const sans = `${interFace}, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-const mono = `${monoFace}, ui-monospace, "Cascadia Code", Consolas, monospace`;
+export const sans = `${interFace}, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+export const mono = `${monoFace}, ui-monospace, "Cascadia Code", Consolas, monospace`;
 
-const c = {
+export const c = {
   bg: "#0d1117",
   panel: "#161b22",
   border: "#30363d",
@@ -51,7 +51,7 @@ const c = {
 } as const;
 
 export const GFLOW_INTRO_SHORT_SIZE = { width: 1080, height: 1920 } as const;
-const HALF = GFLOW_INTRO_SHORT_SIZE.height / 2;
+export const HALF = GFLOW_INTRO_SHORT_SIZE.height / 2;
 
 /**
  * One scene per presenter line. Each presenter clip is one 8 s Veo shot (7.93 s
@@ -115,7 +115,7 @@ type Props = z.infer<typeof gflowIntroShortSchema>;
 // Small building blocks
 // ---------------------------------------------------------------------------
 
-const fadeIn = (frame: number, start = 0, len = 10) =>
+export const fadeIn = (frame: number, start = 0, len = 10) =>
   interpolate(frame, [start, start + len], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -127,7 +127,7 @@ export function typed(text: string, frame: number, fps: number, cps = 28): strin
   return text.slice(0, n);
 }
 
-const Window: React.FC<{ title: string; children: React.ReactNode; width?: number }> = ({
+export const Window: React.FC<{ title: string; children: React.ReactNode; width?: number }> = ({
   title,
   children,
   width = 920,
@@ -160,7 +160,7 @@ const Window: React.FC<{ title: string; children: React.ReactNode; width?: numbe
   </div>
 );
 
-const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>{children}</AbsoluteFill>
 );
 
@@ -362,10 +362,13 @@ const SCENE_COMPONENTS: Record<(typeof SCENES)[number]["id"], React.FC<{ resultS
 
 const isVideo = (src: string) => /\.(mp4|webm|mov)$/i.test(src);
 
-const Presenter: React.FC<{ src?: string }> = ({ src }) => {
+export const Presenter: React.FC<{ src?: string; duration?: number }> = ({
+  src,
+  duration = GFLOW_INTRO_SHORT_DURATION,
+}) => {
   const frame = useCurrentFrame();
   // A still gets a slow push-in so it is not dead; a talking clip already moves.
-  const scale = src && isVideo(src) ? 1 : interpolate(frame, [0, GFLOW_INTRO_SHORT_DURATION], [1.0, 1.06]);
+  const scale = src && isVideo(src) ? 1 : interpolate(frame, [0, duration], [1.0, 1.06]);
   const media: React.CSSProperties = {
     width: "100%",
     height: "100%",
@@ -405,9 +408,8 @@ const Presenter: React.FC<{ src?: string }> = ({ src }) => {
   );
 };
 
-const CaptionBand: React.FC = () => {
-  const frame = useCurrentFrame();
-  return (
+export const CaptionBand: React.FC<{ text: string }> = ({ text }) => (
+  
     <div
       style={{
         position: "absolute",
@@ -426,12 +428,12 @@ const CaptionBand: React.FC = () => {
         padding: "22px 28px",
       }}
     >
-      {captionAt(frame)}
+      {text}
     </div>
-  );
-};
+);
 
 export const GflowIntroShort: React.FC<Props> = ({ avatarSrc, resultSrc }) => {
+  const frame = useCurrentFrame();
   const starts = sceneStarts();
   return (
     <AbsoluteFill style={{ background: c.bg }}>
@@ -448,7 +450,7 @@ export const GflowIntroShort: React.FC<Props> = ({ avatarSrc, resultSrc }) => {
         })}
       </AbsoluteFill>
       <Presenter src={avatarSrc} />
-      <CaptionBand />
+      <CaptionBand text={captionAt(frame)} />
     </AbsoluteFill>
   );
 };
