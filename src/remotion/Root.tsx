@@ -84,7 +84,7 @@ export const RemotionRoot: React.FC = () => {
         width={GFLOW_INTRO_SHORT_SIZE.width}
         height={GFLOW_INTRO_SHORT_SIZE.height}
         schema={gflowIntroShortSchema}
-        defaultProps={{ avatarSrc: undefined }}
+        defaultProps={{ avatarSrc: undefined, resultSrc: undefined }}
       />
     </>
   );

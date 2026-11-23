@@ -8,8 +8,8 @@ import {
 } from "../../src/remotion/promo/GflowIntroShort";
 
 describe("GflowIntroShort timeline", () => {
-  it("runs 30 s at 30 fps", () => {
-    expect(GFLOW_INTRO_SHORT_DURATION).toBe(900);
+  it("runs one 8 s presenter clip per scene", () => {
+    expect(GFLOW_INTRO_SHORT_DURATION).toBe(952);
   });
 
   it("starts each scene where the previous one ends", () => {

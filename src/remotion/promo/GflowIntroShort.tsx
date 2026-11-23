@@ -1,22 +1,18 @@
 /**
- * gflow-cli intro Short — 9:16, 1080×1920, 30 fps, 30.0 s (900 frames).
+ * gflow-cli intro Short — 9:16, 1080×1920, 30 fps, 31.7 s (952 frames).
  *
- * Split screen: the top half is an animated explainer, the bottom half is the
- * presenter. A caption band on the seam carries every line, so the video reads
- * with the sound off.
+ * Split screen: the top half is the explainer (the subject), the bottom half is
+ * the presenter (ownership). One scene per presenter line; the caption on the
+ * seam is the spoken line, so the video also reads with the sound off.
  *
- * Six scenes:
- *   1  0.0– 4.0  hook — "Pay for Google AI Pro or Ultra and use Flow?"
- *   2  4.0– 9.0  the browser: every image is a round of clicks
- *   3  9.0–15.0  the agent: one sentence in a terminal
- *   4 15.0–21.0  gflow is a CLI and an MCP server; works with …
- *   5 21.0–26.0  your own Flow session in Chrome → file on disk
- *   6 26.0–30.0  CTA — install command, repo, not-affiliated line
+ *   1  hook   — "Pro / Ultra + Flow": a Flow window fills tile by tile; "still clicking"
+ *   2  agent  — one sentence to the agent, the gflow tool call, the real image it made
+ *   3  lanes  — gflow is a CLI and an MCP server; works with …
+ *   4  cta    — install command, repo, not-affiliated line
  *
- * The presenter is passed in as `avatarSrc` (a still or a clip under the
- * render's public dir). It is never committed: presenter media lives outside
- * this repository and is staged into `public/private/` (git-excluded) before a
- * render. Without it, a neutral placeholder renders instead.
+ * Presenter media (`avatarSrc`) and the result image (`resultSrc`) are passed
+ * as paths under the render's public dir. They are never committed: they are
+ * staged into `public/private/` (git-excluded) before a render.
  */
 import {
   AbsoluteFill,
@@ -57,21 +53,35 @@ const c = {
 export const GFLOW_INTRO_SHORT_SIZE = { width: 1080, height: 1920 } as const;
 const HALF = GFLOW_INTRO_SHORT_SIZE.height / 2;
 
-/** Scene lengths in frames at 30 fps. */
+/**
+ * One scene per presenter line. Each presenter clip is one 8 s Veo shot (7.93 s
+ * on disk = 238 frames), so the caption is the spoken line and changes exactly
+ * when the speaker does.
+ */
 export const SCENES = [
-  { id: "hook", frames: 120, caption: "Pay for Google AI Pro or Ultra and use Flow?" },
-  { id: "browser", frames: 150, caption: "You're still clicking. One image at a time." },
-  { id: "agent", frames: 180, caption: "gflow-cli lets your AI agent drive Flow for you." },
+  {
+    id: "hook",
+    frames: 238,
+    caption: "If you pay for Google AI Pro or Ultra and you use Flow, you're still clicking.",
+  },
+  {
+    id: "agent",
+    frames: 238,
+    caption: "gflow-cli drives Flow for you. Your AI agent asks, and gflow makes the images and videos.",
+  },
   {
     id: "lanes",
-    frames: 180,
-    caption: "A CLI and an MCP server. Works with your agent.",
+    frames: 238,
+    caption: "It's a command-line tool and an MCP server, so Claude Code, Codex or Cursor can use it.",
   },
-  { id: "run", frames: 150, caption: "Your own Flow, in Chrome. The file lands on disk." },
-  { id: "cta", frames: 120, caption: "Open source. Install it in one line." },
+  {
+    id: "cta",
+    frames: 238,
+    caption: "It's free and open source. The link is below. Just ask your agent to install it.",
+  },
 ] as const;
 
-export const GFLOW_INTRO_SHORT_DURATION = SCENES.reduce((n, s) => n + s.frames, 0); // 900
+export const GFLOW_INTRO_SHORT_DURATION = SCENES.reduce((n, s) => n + s.frames, 0); // 952
 
 /** Start frame of every scene, in order. */
 export function sceneStarts(): number[] {
@@ -96,6 +106,8 @@ export function captionAt(frame: number): string {
 export const gflowIntroShortSchema = z.object({
   /** Path under the public dir; .mp4/.webm plays as video, anything else as a still. */
   avatarSrc: z.string().optional(),
+  /** A real image gflow produced, shown as the agent's result (path under the public dir). */
+  resultSrc: z.string().optional(),
 });
 type Props = z.infer<typeof gflowIntroShortSchema>;
 
@@ -156,99 +168,81 @@ const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 // Scenes (each renders inside the top half: 1080 × 960)
 // ---------------------------------------------------------------------------
 
+/** Hook: the title lands, then a Flow window slowly fills, one tile per round of clicks. */
 const Hook: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const pop = spring({ frame, fps, config: { damping: 14 } });
+  const title = spring({ frame, fps, config: { damping: 18 } });
+  const windowIn = spring({ frame: frame - 45, fps, config: { damping: 20 } });
+  const filled = Math.max(0, Math.min(6, Math.floor((frame - 70) / 22) + 1));
+  const stamp = spring({ frame: frame - 190, fps, config: { damping: 12 } });
   return (
-    <Centered>
-      <div style={{ textAlign: "center", transform: `scale(${0.9 + 0.1 * pop})`, opacity: pop }}>
-        <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 84, color: c.fg, lineHeight: 1.1 }}>
-          Google AI <span style={{ color: c.accent }}>Pro</span> or{" "}
-          <span style={{ color: c.accent }}>Ultra</span>?
-        </div>
-        <div style={{ fontFamily: sans, fontWeight: 600, fontSize: 56, color: c.dim, marginTop: 24, opacity: fadeIn(frame, 30) }}>
-          Using Google Flow?
-        </div>
+    <AbsoluteFill style={{ alignItems: "center", paddingTop: 70 }}>
+      <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 70, color: c.fg, opacity: title, transform: `translateY(${(1 - title) * 20}px)` }}>
+        Google AI <span style={{ color: c.accent }}>Pro</span> / <span style={{ color: c.accent }}>Ultra</span> + Flow
       </div>
-    </Centered>
-  );
-};
-
-const Browser: React.FC = () => {
-  const frame = useCurrentFrame();
-  const clicks = Math.min(5, Math.floor(frame / 24));
-  const cursorX = interpolate(frame % 24, [0, 12, 24], [520, 700, 520]);
-  const cursorY = interpolate(frame % 24, [0, 12, 24], [300, 420, 300]);
-  return (
-    <Centered>
-      <div style={{ position: "relative" }}>
-        <Window title="flow.google.com">
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+      <div style={{ marginTop: 50, opacity: windowIn, transform: `translateY(${(1 - windowIn) * 40}px) scale(${0.96 + 0.04 * windowIn})` }}>
+        <Window title="flow.google.com" width={860}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
             {Array.from({ length: 6 }, (_, i) => (
               <div
                 key={i}
                 style={{
-                  height: 150,
-                  borderRadius: 12,
-                  background: i < clicks ? "#22303c" : "#1c2128",
-                  border: `2px solid ${i < clicks ? c.accent : c.border}`,
+                  height: 140,
+                  borderRadius: 10,
+                  background: i < filled ? "#22303c" : "#1c2128",
+                  border: `2px solid ${i < filled ? c.border : "#21262d"}`,
+                  opacity: i < filled ? 1 : 0.5,
                 }}
               />
             ))}
           </div>
-          <div style={{ marginTop: 22, fontFamily: sans, fontSize: 34, color: c.dim }}>
-            prompt · settings · generate · download …
+          <div style={{ marginTop: 18, fontFamily: sans, fontSize: 28, color: c.dim }}>
+            prompt · model · settings · generate · download · repeat
           </div>
         </Window>
-        <div
-          style={{
-            position: "absolute",
-            left: cursorX,
-            top: cursorY,
-            width: 0,
-            height: 0,
-            borderLeft: "22px solid transparent",
-            borderRight: "22px solid transparent",
-            borderBottom: `40px solid ${c.fg}`,
-            transform: "rotate(-30deg)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            right: -10,
-            top: -40,
-            fontFamily: sans,
-            fontWeight: 800,
-            fontSize: 64,
-            color: c.warn,
-          }}
-        >
-          × {clicks * 4} clicks
-        </div>
       </div>
-    </Centered>
+      <div
+        style={{
+          position: "absolute",
+          top: 420,
+          fontFamily: sans,
+          fontWeight: 800,
+          fontSize: 76,
+          color: c.warn,
+          border: `6px solid ${c.warn}`,
+          borderRadius: 16,
+          padding: "6px 28px",
+          background: "rgba(13,17,23,0.85)",
+          opacity: stamp,
+          transform: `rotate(-6deg) scale(${1.4 - 0.4 * stamp})`,
+        }}
+      >
+        still clicking
+      </div>
+    </AbsoluteFill>
   );
 };
 
 const AGENT_LINES = [
-  { text: "$ claude", color: c.dim },
-  { text: "> make a lighthouse image, 9:16", color: c.fg },
-  { text: "  ⏺ gflow · image t2i --aspect 9:16", color: c.accent },
+  { text: "> make me a presenter portrait on grey", color: c.fg },
+  { text: "  ⏺ gflow · image i2i --model nano-pro", color: c.accent },
+  { text: "  ✓ saved portrait.jpg", color: c.accent },
 ];
 
-const Agent: React.FC = () => {
+/** Agent: one sentence in, a tool call, and the real image gflow produced lands beside it. */
+const Agent: React.FC<{ resultSrc?: string }> = ({ resultSrc }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   let budget = frame;
+  const result = spring({ frame: frame - 140, fps, config: { damping: 16 } });
   return (
-    <Centered>
-      <Window title="terminal">
-        <div style={{ fontFamily: mono, fontSize: 36, lineHeight: 1.7, minHeight: 230 }}>
+    <AbsoluteFill style={{ alignItems: "center", paddingTop: 60 }}>
+      <Window title="claude code" width={960}>
+        <div style={{ fontFamily: mono, fontSize: 32, lineHeight: 1.7, minHeight: 170 }}>
           {AGENT_LINES.map((line) => {
-            const shown = typed(line.text, budget, fps, 34);
-            budget = Math.max(0, budget - Math.ceil((line.text.length / 34) * fps) - 8);
+            const shown = typed(line.text, budget, fps, 40);
+            budget = Math.max(0, budget - Math.ceil((line.text.length / 40) * fps) - 10);
             return (
               <div key={line.text} style={{ color: line.color, whiteSpace: "pre" }}>
                 {shown}
@@ -257,7 +251,23 @@ const Agent: React.FC = () => {
           })}
         </div>
       </Window>
-    </Centered>
+      {resultSrc ? (
+        <div
+          style={{
+            marginTop: 30,
+            width: 640,
+            borderRadius: 16,
+            overflow: "hidden",
+            border: `3px solid ${c.accent}`,
+            boxShadow: "0 30px 80px rgba(0,0,0,0.5)",
+            opacity: result,
+            transform: `translateY(${(1 - result) * 60}px) scale(${0.9 + 0.1 * result})`,
+          }}
+        >
+          <Img src={staticFile(resultSrc)} style={{ width: "100%", display: "block" }} />
+        </div>
+      ) : null}
+    </AbsoluteFill>
   );
 };
 
@@ -320,44 +330,6 @@ const Lanes: React.FC = () => {
   );
 };
 
-const RUN_STEPS = ["Chrome opens your Flow", "Flow generates", "lighthouse.png saved"];
-
-const Run: React.FC = () => {
-  const frame = useCurrentFrame();
-  return (
-    <Centered>
-      <div style={{ display: "flex", flexDirection: "column", gap: 28, width: 900 }}>
-        {RUN_STEPS.map((step, i) => {
-          const o = fadeIn(frame, i * 40);
-          const done = frame > i * 40 + 30;
-          return (
-            <div
-              key={step}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 24,
-                opacity: o,
-                fontFamily: sans,
-                fontWeight: 600,
-                fontSize: 50,
-                color: c.fg,
-                background: c.panel,
-                border: `2px solid ${done ? c.accent : c.border}`,
-                borderRadius: 18,
-                padding: "24px 32px",
-              }}
-            >
-              <span style={{ color: done ? c.accent : c.dim, fontFamily: mono }}>{done ? "✓" : "…"}</span>
-              {step}
-            </div>
-          );
-        })}
-      </div>
-    </Centered>
-  );
-};
-
 const Cta: React.FC = () => {
   const frame = useCurrentFrame();
   return (
@@ -377,12 +349,10 @@ const Cta: React.FC = () => {
   );
 };
 
-const SCENE_COMPONENTS: Record<(typeof SCENES)[number]["id"], React.FC> = {
+const SCENE_COMPONENTS: Record<(typeof SCENES)[number]["id"], React.FC<{ resultSrc?: string }>> = {
   hook: Hook,
-  browser: Browser,
   agent: Agent,
   lanes: Lanes,
-  run: Run,
   cta: Cta,
 };
 
@@ -394,7 +364,8 @@ const isVideo = (src: string) => /\.(mp4|webm|mov)$/i.test(src);
 
 const Presenter: React.FC<{ src?: string }> = ({ src }) => {
   const frame = useCurrentFrame();
-  const scale = interpolate(frame, [0, GFLOW_INTRO_SHORT_DURATION], [1.0, 1.06]);
+  // A still gets a slow push-in so it is not dead; a talking clip already moves.
+  const scale = src && isVideo(src) ? 1 : interpolate(frame, [0, GFLOW_INTRO_SHORT_DURATION], [1.0, 1.06]);
   const media: React.CSSProperties = {
     width: "100%",
     height: "100%",
@@ -442,11 +413,11 @@ const CaptionBand: React.FC = () => {
         position: "absolute",
         left: 40,
         right: 40,
-        top: HALF - 70,
+        top: HALF - 110,
         textAlign: "center",
         fontFamily: sans,
         fontWeight: 800,
-        fontSize: 46,
+        fontSize: 38,
         lineHeight: 1.2,
         color: "#ffffff",
         background: "rgba(13,17,23,0.88)",
@@ -460,7 +431,7 @@ const CaptionBand: React.FC = () => {
   );
 };
 
-export const GflowIntroShort: React.FC<Props> = ({ avatarSrc }) => {
+export const GflowIntroShort: React.FC<Props> = ({ avatarSrc, resultSrc }) => {
   const starts = sceneStarts();
   return (
     <AbsoluteFill style={{ background: c.bg }}>
@@ -470,7 +441,7 @@ export const GflowIntroShort: React.FC<Props> = ({ avatarSrc }) => {
           return (
             <Sequence key={s.id} from={starts[i]} durationInFrames={s.frames} layout="none">
               <AbsoluteFill style={{ height: HALF }}>
-                <Scene />
+                <Scene resultSrc={resultSrc} />
               </AbsoluteFill>
             </Sequence>
           );
