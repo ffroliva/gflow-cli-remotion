@@ -8,6 +8,12 @@ import {
   terminalDuration,
 } from "./promo/Terminal";
 import {
+  GflowIntroShort,
+  gflowIntroShortSchema,
+  GFLOW_INTRO_SHORT_DURATION,
+  GFLOW_INTRO_SHORT_SIZE,
+} from "./promo/GflowIntroShort";
+import {
   FPS,
   MASTER,
   SOCIAL,
@@ -69,6 +75,16 @@ export const RemotionRoot: React.FC = () => {
         height={MASTER.height}
         schema={terminalSchema}
         defaultProps={{ rowFrames: 13 }}
+      />
+      <Composition
+        id="GflowIntroShort"
+        component={GflowIntroShort}
+        durationInFrames={GFLOW_INTRO_SHORT_DURATION}
+        fps={FPS}
+        width={GFLOW_INTRO_SHORT_SIZE.width}
+        height={GFLOW_INTRO_SHORT_SIZE.height}
+        schema={gflowIntroShortSchema}
+        defaultProps={{ avatarSrc: undefined }}
       />
     </>
   );
