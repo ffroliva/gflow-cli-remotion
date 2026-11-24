@@ -1,5 +1,6 @@
 /**
- * Maintainer intro — 16:9, 1920×1080, 30 fps, 4 × 238 frames (one per presenter line).
+ * Maintainer intro — 16:9, 1920×1080, 30 fps, one segment per presenter line. Each take is
+ * trimmed to its speech, so the segments differ in length (INTRO_LINE_FRAMES).
  *
  * The presenter fills the frame; light overlays carry the message with the sound off:
  *   1  lower third (name, role) + "AI avatar" label
@@ -19,11 +20,13 @@ export const INTRO_LINES = [
   "One recipe you can follow: consistent characters and voice, using the credits in your Google AI Pro or Ultra plan.",
   "Everything is free and open source. Subscribe, and let's make your first video together.",
 ] as const;
-export const INTRO_LINE_FRAMES = 238;
-export const MAINTAINER_INTRO_DURATION = INTRO_LINES.length * INTRO_LINE_FRAMES;
+// Frames per line after trimming each take's silent head and tail; must match the staged track.
+export const INTRO_LINE_FRAMES = [225, 209, 232, 238] as const;
+export const INTRO_LINE_STARTS = INTRO_LINE_FRAMES.map((_, i) => INTRO_LINE_FRAMES.slice(0, i).reduce((a, b) => a + b, 0));
+export const MAINTAINER_INTRO_DURATION = INTRO_LINE_FRAMES.reduce((a, b) => a + b, 0);
 
-export const introCaptionAt = (frame: number): string =>
-  INTRO_LINES[Math.min(INTRO_LINES.length - 1, Math.max(0, Math.floor(frame / INTRO_LINE_FRAMES)))];
+const lineAt = (frame: number): number => Math.max(0, INTRO_LINE_STARTS.findLastIndex((s) => frame >= s));
+export const introCaptionAt = (frame: number): string => INTRO_LINES[lineAt(frame)];
 
 export const maintainerIntroSchema = z.object({ avatarSrc: z.string().optional() });
 type Props = z.infer<typeof maintainerIntroSchema>;
@@ -112,12 +115,12 @@ const OVERLAYS: React.FC[] = [LowerThird, Chapters, Ticks, EndCard];
 
 export const MaintainerIntro: React.FC<Props> = ({ avatarSrc }) => {
   const frame = useCurrentFrame();
-  const captionIn = interpolate(frame % INTRO_LINE_FRAMES, [0, 8], [0, 1], { extrapolateRight: "clamp" });
+  const captionIn = interpolate(frame - INTRO_LINE_STARTS[lineAt(frame)], [0, 8], [0, 1], { extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: c.bg }}>
       {avatarSrc ? <OffthreadVideo src={staticFile(avatarSrc)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : null}
       {OVERLAYS.map((Overlay, i) => (
-        <Sequence key={i} from={i * INTRO_LINE_FRAMES} durationInFrames={INTRO_LINE_FRAMES} layout="none">
+        <Sequence key={i} from={INTRO_LINE_STARTS[i]} durationInFrames={INTRO_LINE_FRAMES[i]} layout="none">
           <Overlay />
         </Sequence>
       ))}
