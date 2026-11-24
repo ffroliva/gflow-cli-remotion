@@ -3,7 +3,7 @@ import { INTRO_LINES, MAINTAINER_INTRO_DURATION, introCaptionAt } from "../../sr
 
 describe("MaintainerIntro", () => {
   it("is one trimmed segment per line", () => {
-    expect(MAINTAINER_INTRO_DURATION).toBe(904);
+    expect(MAINTAINER_INTRO_DURATION).toBe(878);
   });
   it("captions follow the spoken line and clamp at the ends", () => {
     expect(introCaptionAt(-5)).toBe(INTRO_LINES[0]);

@@ -17,11 +17,11 @@ import { c, mono, sans } from "./GflowIntroShort";
 export const INTRO_LINES = [
   "Hi, I'm Flavio, and I maintain gflow. The presenter you see here is an AI avatar I made with gflow.",
   "In this series I'll show you how to make videos with gflow, from the first prompt to the finished cut.",
-  "One recipe you can follow: consistent characters and voice, using the credits in your Google AI Pro or Ultra plan.",
+  "We'll keep the same character and voice in every clip, and it runs on your Google AI Pro or Ultra credits.",
   "Everything is free and open source. Subscribe, and let's make your first video together.",
 ] as const;
 // Frames per line after trimming each take's silent head and tail; must match the staged track.
-export const INTRO_LINE_FRAMES = [225, 209, 232, 238] as const;
+export const INTRO_LINE_FRAMES = [225, 209, 206, 238] as const;
 export const INTRO_LINE_STARTS = INTRO_LINE_FRAMES.map((_, i) => INTRO_LINE_FRAMES.slice(0, i).reduce((a, b) => a + b, 0));
 export const MAINTAINER_INTRO_DURATION = INTRO_LINE_FRAMES.reduce((a, b) => a + b, 0);
 
