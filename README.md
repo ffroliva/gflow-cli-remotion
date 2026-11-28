@@ -61,6 +61,14 @@ No credits handy? `pnpm record-promo --profile promo-test --dry-run` runs the wh
 
 Preview compositions locally: `pnpm remotion studio` (full playback) or `pnpm dev` (in-browser hook switcher; the `file://` master recording won't load in a browser).
 
+## Explainer: DirectLineExplainer
+
+A narrated explainer of gflow-cli v0.108.0 (Flow's own requests instead of the web page), drawn as one animated diagram. It is built from `src/remotion/explainer/` and comes in two compositions: `DirectLineExplainer` (1920×1080) and `DirectLineExplainerSocial` (1080×1920).
+
+- The narration text is `src/remotion/explainer/script.ts`. `scripts/narrate-explainer.mts` voices each line with `gflow audio narrate` (Edge TTS, no Flow credits), normalizes it to −16 LUFS into `public/explainer/`, and records the measured lengths in `timing.json`. Every animation cue, caption and chapter is timed from those lengths.
+- `scripts/explainer-assets.mts` writes the `.srt`/`.vtt` captions and the chapter list to `out/v0108-direct-line/`.
+- Render with `pnpm exec remotion render src/remotion/index.ts DirectLineExplainer out/v0108-direct-line/DirectLineExplainer.mp4`.
+
 ## Outputs
 
 | Stage | Location |
