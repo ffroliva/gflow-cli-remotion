@@ -16,6 +16,11 @@ import {
   SOCIAL_DURATION,
   README_DURATION,
 } from "../../types/constants";
+import {
+  DirectLineExplainer,
+  directLineSchema,
+} from "./explainer/DirectLineExplainer";
+import { TOTAL_FRAMES } from "./explainer/timing";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -69,6 +74,26 @@ export const RemotionRoot: React.FC = () => {
         height={MASTER.height}
         schema={terminalSchema}
         defaultProps={{ rowFrames: 13 }}
+      />
+      <Composition
+        id="DirectLineExplainer"
+        component={DirectLineExplainer}
+        durationInFrames={TOTAL_FRAMES}
+        fps={FPS}
+        width={MASTER.width}
+        height={MASTER.height}
+        schema={directLineSchema}
+        defaultProps={{ orientation: "landscape" as const, audio: true }}
+      />
+      <Composition
+        id="DirectLineExplainerSocial"
+        component={DirectLineExplainer}
+        durationInFrames={TOTAL_FRAMES}
+        fps={FPS}
+        width={SOCIAL.width}
+        height={SOCIAL.height}
+        schema={directLineSchema}
+        defaultProps={{ orientation: "portrait" as const, audio: true }}
       />
     </>
   );
