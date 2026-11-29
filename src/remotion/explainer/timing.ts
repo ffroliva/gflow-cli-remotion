@@ -53,7 +53,10 @@ export const beatStart = (beat: BeatId): number =>
 
 export type Caption = { text: string; from: number; to: number };
 
-/** Split text into chunks of at most `max` chars, preferring punctuation. */
+const MIN_TAIL = 12;
+
+/** Split text into chunks of about `max` chars, preferring punctuation; a tail
+ * shorter than MIN_TAIL joins the chunk before it. */
 export const chunk = (text: string, max: number): string[] => {
   const out: string[] = [];
   let rest = text.trim();
@@ -69,6 +72,11 @@ export const chunk = (text: string, max: number): string[] => {
     rest = rest.slice(cut).trim();
   }
   if (rest) out.push(rest);
+  // a short tail ("line.") would flash for a few frames: fold it into the previous chunk
+  if (out.length > 1 && out[out.length - 1]!.length < MIN_TAIL) {
+    const tail = out.pop()!;
+    out[out.length - 1] += " " + tail;
+  }
   return out;
 };
 

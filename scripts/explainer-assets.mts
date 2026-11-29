@@ -9,7 +9,7 @@
 import { parseArgs } from "node:util";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CUES, FPS, captions, beatStart } from "../src/remotion/explainer/timing";
+import { CUES, FPS, TOTAL_FRAMES, captions, beatStart } from "../src/remotion/explainer/timing";
 import type { BeatId } from "../src/remotion/explainer/script";
 
 const { values } = parseArgs({
@@ -34,24 +34,27 @@ writeFileSync(
   "WEBVTT\n\n" + srt.replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, "$1.$2"),
 );
 
-const TITLES: Record<BeatId, string> = {
-  goal: "What you actually want",
-  before: "Before: a robot hand on a web page",
-  dissect: "Learning Flow's own requests",
-  now: "v0.108: a direct line",
-  steady: "Less left to break",
-  human: "A human in the loop",
-  next: "What's next",
-  close: "The browser is for humans",
-};
+// YouTube ignores a chapter list unless every chapter is at least 10 s, so
+// short beats share a chapter with their neighbour.
+const CHAPTERS: [BeatId, string][] = [
+  ["goal", "What you want, and the robot hand"],
+  ["dissect", "v0.108: a direct line to Flow"],
+  ["steady", "Less left to break"],
+  ["human", "A human in the loop, and what's next"],
+];
 const mmss = (f: number) => {
   const s = Math.floor(f / FPS);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
-const chapters = (Object.keys(TITLES) as BeatId[]).map((b, i) => ({
+const chapters = CHAPTERS.map(([b, title], i) => ({
   time: i === 0 ? "0:00" : mmss(beatStart(b)),
-  title: TITLES[b],
+  title,
 }));
+const ends = [...CHAPTERS.slice(1).map(([b]) => beatStart(b)), TOTAL_FRAMES];
+CHAPTERS.forEach(([b], i) => {
+  const len = (ends[i]! - (i === 0 ? 0 : beatStart(b))) / FPS;
+  if (len < 10) throw new Error(`chapter "${b}" is ${len.toFixed(1)} s; YouTube needs 10 s`);
+});
 writeFileSync(join(out, "chapters.json"), JSON.stringify(chapters, null, 2) + "\n");
 writeFileSync(join(out, "chapters.js"), `window.CHAPTERS = ${JSON.stringify(chapters)};\n`);
 console.log(chapters.map((c) => `${c.time} ${c.title}`).join("\n"));
