@@ -2,6 +2,27 @@ import { describe, it, expect } from "vitest";
 import { buildCues, captions, chunk, CUES, TOTAL_FRAMES, FPS } from "../../src/remotion/explainer/timing";
 import { LINES } from "../../src/remotion/explainer/script";
 import measured from "../../src/remotion/explainer/timing.json";
+import { ARROWS, ELEMENTS, STOPS } from "../../src/remotion/explainer/scene";
+
+describe("explainer scene", () => {
+  it("draws every arrow between elements that are already on screen", () => {
+    const byId = new Map(ELEMENTS.map((e) => [e.id, e]));
+    for (const a of ARROWS) {
+      const from = byId.get(a.from);
+      const to = byId.get(a.to);
+      expect(from, a.from).toBeDefined();
+      expect(to, a.to).toBeDefined();
+      expect(from!.in).toBeLessThanOrEqual(a.in);
+      expect(to!.in).toBeLessThanOrEqual(a.in);
+    }
+  });
+
+  it("keeps camera stops in strict time order (the camera walks them in sequence)", () => {
+    for (let i = 1; i < STOPS.length; i++) {
+      expect(STOPS[i]!.at).toBeGreaterThan(STOPS[i - 1]!.at);
+    }
+  });
+});
 
 describe("explainer timing", () => {
   it("has a measured length for every narrated line", () => {
@@ -36,8 +57,20 @@ describe("caption chunks", () => {
     const text =
       "In version 0.108, the settings we have tested go straight to Flow: images from a prompt, short videos from a prompt.";
     const parts = chunk(text, 50);
-    for (const p of parts) expect(p.length).toBeLessThanOrEqual(50);
+    for (const p of parts) expect(p.length).toBeLessThanOrEqual(50 + 12); // a folded tail may add < 12
     expect(parts.join(" ")).toBe(text);
+  });
+
+  it("folds a short tail into the chunk before it", () => {
+    expect(chunk("That leaves less for a page change to break. Done.", 44)).toEqual([
+      "That leaves less for a page change to break. Done.",
+    ]);
+  });
+
+  it("never flashes a caption for under 20 frames, in either cut", () => {
+    for (const width of [38, 66]) {
+      for (const c of captions(CUES, width)) expect(c.to - c.from).toBeGreaterThanOrEqual(20);
+    }
   });
 
   it("covers each line's whole narration, back to back", () => {

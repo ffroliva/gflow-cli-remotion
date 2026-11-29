@@ -43,14 +43,7 @@ const rectOf = (id: string, o: Orientation): Rect => {
 // ---- camera -------------------------------------------------------------
 
 const camera = (frame: number, o: Orientation, W: number, H: number) => {
-  const view = (s: (typeof STOPS)[number]) => {
-    if (typeof s.view === "string") {
-      const r = rectOf(s.view, o);
-      const p = (s.pad ?? 100) * (o === "portrait" ? 0.4 : 1); // portrait boxes already fill the width
-      return { x: r.x - p, y: r.y - p, w: r.w + 2 * p, h: r.h + 2 * p };
-    }
-    return o === "landscape" ? s.view.l : s.view.p;
-  };
+  const view = (s: (typeof STOPS)[number]) => (o === "landscape" ? s.view.l : s.view.p);
   const toCam = (r: Rect) => ({
     cx: r.x + r.w / 2,
     cy: r.y + r.h / 2,
@@ -250,9 +243,8 @@ const anchor = (r: Rect, s: Side) =>
         ? { x: r.x + r.w / 2, y: r.y }
         : { x: r.x + r.w / 2, y: r.y + r.h };
 
-export const route = (a: { x: number; y: number }, b: { x: number; y: number }, via: Arrow["via"]) => {
+const route = (a: { x: number; y: number }, b: { x: number; y: number }, via: Arrow["via"]) => {
   const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
   switch (via) {
     case "h":
       return `M ${a.x} ${a.y} H ${b.x}`;
@@ -264,8 +256,6 @@ export const route = (a: { x: number; y: number }, b: { x: number; y: number }, 
       return `M ${a.x} ${a.y} V ${b.y} H ${b.x}`;
     case "hvh":
       return `M ${a.x} ${a.y} H ${mx} V ${b.y} H ${b.x}`;
-    case "vhv":
-      return `M ${a.x} ${a.y} V ${my} H ${b.x} V ${b.y}`;
   }
 };
 
@@ -335,10 +325,12 @@ const Grain: React.FC = () => (
   </AbsoluteFill>
 );
 
+const CAPTIONS = { landscape: captions(CUES, 66), portrait: captions(CUES, 38) };
+
 const Captions: React.FC<{ o: Orientation }> = ({ o }) => {
   const frame = useCurrentFrame();
   const portrait = o === "portrait";
-  const cap = captions(CUES, portrait ? 38 : 66).find((c) => frame >= c.from && frame < c.to);
+  const cap = CAPTIONS[o].find((c) => frame >= c.from && frame < c.to);
   // the end card already shows the closing line in full
   if (!cap || frame >= beatStart("close") + 16) return null;
   return (

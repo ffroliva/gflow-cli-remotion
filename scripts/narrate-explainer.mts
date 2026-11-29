@@ -8,6 +8,8 @@
  * times every scene, caption and chapter.
  *
  * Set GFLOW_CMD to run another gflow, e.g. "uvx --from gflow-cli[tts]==0.108.0 gflow".
+ * It is split on whitespace, so its executable path must not contain spaces.
+ * A custom --out implies --skip-timing: timing.json describes public/explainer only.
  *
  * Usage:
  *   pnpm exec tsx scripts/narrate-explainer.mts
@@ -33,6 +35,7 @@ const { values } = parseArgs({
 
 const run = (cmd: string, args: string[]): string => {
   const r = spawnSync(cmd, args, { encoding: "utf8" });
+  if (r.error) throw r.error; // e.g. ENOENT: the tool is not installed
   if (r.status !== 0) {
     throw new Error(`${cmd} failed (${r.status}): ${r.stderr || r.stdout}`);
   }
@@ -40,21 +43,22 @@ const run = (cmd: string, args: string[]): string => {
 };
 
 const outDir = resolve(values.out!);
+const skipTiming = values["skip-timing"] || outDir !== resolve("public/explainer");
 mkdirSync(outDir, { recursive: true });
 const work = mkdtempSync(join(tmpdir(), "narrate-"));
 const timingPath = resolve("src/remotion/explainer/timing.json");
 const timing: Record<string, number> =
-  existsSync(timingPath) && !values["skip-timing"]
+  existsSync(timingPath) && !skipTiming
     ? JSON.parse(readFileSync(timingPath, "utf8")).lines
     : {};
 
 const only = values.only?.split(",");
+const [bin, ...pre] = (process.env.GFLOW_CMD ?? "gflow").trim().split(/\s+/);
 try {
   for (const line of LINES) {
     if (only && !only.includes(line.id)) continue;
     const raw = join(work, `${line.id}.mp3`);
     const final = join(outDir, `${line.id}.mp3`);
-    const [bin, ...pre] = (process.env.GFLOW_CMD ?? "gflow").split(" ");
     run(bin!, [
       ...pre,
       "audio", "narrate", line.say,
@@ -70,6 +74,7 @@ try {
     const seconds = Number(
       run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", final]).trim(),
     );
+    if (!Number.isFinite(seconds)) throw new Error(`ffprobe gave no duration for ${final}`);
     timing[line.id] = Math.round(seconds * 1000) / 1000;
     console.log(`${line.id} ${seconds.toFixed(2)}s`);
   }
@@ -77,7 +82,7 @@ try {
   rmSync(work, { recursive: true, force: true });
 }
 
-if (!values["skip-timing"]) {
+if (!skipTiming) {
   writeFileSync(
     timingPath,
     JSON.stringify({ voice: values.voice, lines: timing }, null, 2) + "\n",

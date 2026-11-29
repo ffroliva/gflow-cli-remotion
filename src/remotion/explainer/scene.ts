@@ -8,7 +8,7 @@ export type Orientation = "landscape" | "portrait";
 export type Rect = { x: number; y: number; w: number; h: number };
 type Pair = { l: Rect; p: Rect };
 export type Side = "l" | "r" | "t" | "b";
-export type Via = "h" | "v" | "hv" | "vh" | "hvh" | "vhv";
+export type Via = "h" | "v" | "hv" | "vh" | "hvh";
 
 type Base = { id: string; r: Pair; in: number; out?: number };
 export type El =
@@ -121,8 +121,8 @@ export const ARROWS: Arrow[] = [
   { from: "b_n3", fa: "b", to: "c_dir", ta: "t", via: "v", in: onto, only: "portrait" },
 ];
 
-// Camera: each stop is an element to push in on, or a region to frame.
-export type Stop = { at: number; view: string | Pair; pad?: number };
+// Camera: each stop is the region to frame from its frame on.
+export type Stop = { at: number; view: Pair };
 const region = (lx: number, ly: number, py: number): Pair => ({
   l: r(lx, ly, 1920, 1080),
   p: r(0, py, 1080, 1920),
