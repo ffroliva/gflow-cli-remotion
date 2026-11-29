@@ -132,7 +132,9 @@ export const STOPS: Stop[] = [
   { at: 0, view: { l: r(-240, -135, 2400, 1350), p: r(-135, -240, 1350, 2400) } },
   { at: at("l01") + 4, view: region(0, 0, 0) },
   { at: at("l03") - 4, view: region(2400, 0, 2200) },
-  { at: at("l05"), view: "b_page", pad: 120 },
+  // landscape pushes in on the web page (b_page + 120 pad); portrait holds the whole column,
+  // since a push-in there cropped the heading and the requests box as it appeared
+  { at: at("l05"), view: { l: r(3300, 300, 580, 420), p: r(0, 2240, 1080, 1920) } },
   { at: at("l05", "learned"), view: region(2400, 110, 2240) },
   { at: now, view: { l: r(2400, 60, 1920, 1260), p: r(0, 2250, 1080, 1920) } },
   { at: at("l08") - 4, view: region(4800, 0, 4400) },
