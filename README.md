@@ -69,6 +69,14 @@ A narrated explainer of gflow-cli v0.108.0 (Flow's own requests instead of the w
 - `scripts/explainer-assets.mts` writes the `.srt`/`.vtt` captions and the chapter list to `out/v0108-direct-line/`.
 - Render with `pnpm exec remotion render src/remotion/index.ts DirectLineExplainer out/v0108-direct-line/DirectLineExplainer.mp4`.
 
+## Announcement: V0111Announcement
+
+A narrated, about one-minute announcement of gflow-cli v0.111.0: a title card, three diagram beats drawn with the explainer kit (the problem, the agent workflow, the four highlights), and an end card. It comes in two compositions: `V0111Announcement` (1920×1080) and `V0111AnnouncementVertical` (1080×1920), with captions burned in. The diagrams illustrate the workflow; they are not a recording of a run.
+
+- The narration text is `src/remotion/v0111/script.ts`. Voice it with `pnpm exec tsx scripts/narrate-explainer.mts --video v0111` (Edge TTS through `gflow audio narrate`, which needs the `gflow-cli[tts]` extra; no Flow credits). It writes `public/v0111/*.mp3` and `src/remotion/v0111/timing.json`.
+- The title and end cards are [huashu-motion](https://github.com/alchaincyf/huashu-motion) films. Their sources are `motion/v0111/{title,end}.html`; `pnpm exec tsx scripts/v0111-cards.mts` renders them at both sizes, timed to the narration, into `public/v0111/`. Re-run it after re-voicing.
+- Render with `pnpm exec remotion render src/remotion/index.ts V0111Announcement out/v0111/V0111Announcement.mp4` (and `V0111AnnouncementVertical`).
+
 ## Outputs
 
 | Stage | Location |

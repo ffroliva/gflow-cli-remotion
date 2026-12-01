@@ -1,18 +1,22 @@
 #!/usr/bin/env tsx
 /**
- * Narrate the DirectLineExplainer script, one audio file per line.
+ * Narrate an explainer script, one audio file per line.
  *
  * Each line is synthesized with `gflow audio narrate` (Edge TTS, no Flow
  * credits), loudness-normalized to -16 LUFS, and measured with ffprobe. The
- * measured lengths are written to src/remotion/explainer/timing.json, which
- * times every scene, caption and chapter.
+ * measured lengths are written to the video's timing.json, which times every
+ * scene, caption and chapter.
+ *
+ * --video picks the script: v0108 (DirectLineExplainer, the default) or v0111
+ * (V0111Announcement).
  *
  * Set GFLOW_CMD to run another gflow, e.g. "uvx --from gflow-cli[tts]==0.108.0 gflow".
  * It is split on whitespace, so its executable path must not contain spaces.
- * A custom --out implies --skip-timing: timing.json describes public/explainer only.
+ * A custom --out implies --skip-timing: timing.json describes the video's public folder only.
  *
  * Usage:
  *   pnpm exec tsx scripts/narrate-explainer.mts
+ *   pnpm exec tsx scripts/narrate-explainer.mts --video v0111 --voice en-US-AndrewNeural
  *   pnpm exec tsx scripts/narrate-explainer.mts --voice en-US-AvaNeural --only l01 --out out/voices/ava --skip-timing
  */
 
@@ -21,17 +25,27 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { LINES } from "../src/remotion/explainer/script";
+import { LINES as V0108 } from "../src/remotion/explainer/script";
+import { LINES as V0111 } from "../src/remotion/v0111/script";
+
+const VIDEOS = {
+  v0108: { lines: V0108, dir: "public/explainer", timing: "src/remotion/explainer/timing.json" },
+  v0111: { lines: V0111, dir: "public/v0111", timing: "src/remotion/v0111/timing.json" },
+};
 
 const { values } = parseArgs({
   options: {
+    video: { type: "string", default: "v0108" },
     voice: { type: "string", default: "en-US-AndrewNeural" },
     rate: { type: "string", default: "+0%" },
-    out: { type: "string", default: "public/explainer" },
+    out: { type: "string" },
     only: { type: "string" },
     "skip-timing": { type: "boolean", default: false },
   },
 });
+const video = VIDEOS[values.video as keyof typeof VIDEOS];
+if (!video) throw new Error(`--video must be one of ${Object.keys(VIDEOS).join(", ")}`);
+const LINES = video.lines;
 
 const run = (cmd: string, args: string[]): string => {
   const r = spawnSync(cmd, args, { encoding: "utf8" });
@@ -42,11 +56,11 @@ const run = (cmd: string, args: string[]): string => {
   return r.stdout;
 };
 
-const outDir = resolve(values.out!);
-const skipTiming = values["skip-timing"] || outDir !== resolve("public/explainer");
+const outDir = resolve(values.out ?? video.dir);
+const skipTiming = values["skip-timing"] || outDir !== resolve(video.dir);
 mkdirSync(outDir, { recursive: true });
 const work = mkdtempSync(join(tmpdir(), "narrate-"));
-const timingPath = resolve("src/remotion/explainer/timing.json");
+const timingPath = resolve(video.timing);
 const timing: Record<string, number> =
   existsSync(timingPath) && !skipTiming
     ? JSON.parse(readFileSync(timingPath, "utf8")).lines
