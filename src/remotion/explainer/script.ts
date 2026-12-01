@@ -95,4 +95,5 @@ export const LINES: Line[] = [
   },
 ];
 
-export const captionOf = (line: Line): string => line.caption ?? line.say;
+export const captionOf = (line: { say: string; caption?: string }): string =>
+  line.caption ?? line.say;
