@@ -3,7 +3,7 @@
 // from here, so re-narrating a line re-times the whole video.
 
 import measured from "./timing.json";
-import { LINES, captionOf, type BeatId, type Line } from "./script";
+import { LINES, captionOf, type Line } from "./script";
 
 export const FPS = 30;
 const LEAD_S = 0.5; // silence before the first line
@@ -11,13 +11,16 @@ const LINE_GAP_S = 0.2;
 const BEAT_GAP_S = 0.45;
 const TAIL_S = 2.5; // end card holds after the last line
 
+// Any narration script: v0108's lines and later videos' lines share this shape.
+export type AnyLine = { id: string; beat: string; say: string; caption?: string };
 export type Cue = Line & { from: number; frames: number };
+export type CueOf<L extends AnyLine> = L & { from: number; frames: number };
 
-export const buildCues = (
-  lines: Line[],
+export const buildCues = <L extends AnyLine>(
+  lines: L[],
   seconds: Record<string, number>,
   fps = FPS,
-): Cue[] => {
+): CueOf<L>[] => {
   let t = LEAD_S;
   return lines.map((line, i) => {
     const s = seconds[line.id];
@@ -33,23 +36,25 @@ export const CUES = buildCues(LINES, measured.lines);
 const last = CUES[CUES.length - 1]!;
 export const TOTAL_FRAMES = last.from + last.frames + Math.round(TAIL_S * FPS);
 
-const cueOf = (id: string): Cue => {
-  const c = CUES.find((x) => x.id === id);
-  if (!c) throw new Error(`unknown line ${id}`);
-  return c;
-};
+/** `at` and `beatStart` over one video's cues. */
+export const lookup = <L extends AnyLine>(cues: CueOf<L>[]) => ({
+  /** Frame at which `word` is spoken in line `id` (estimated by text position). */
+  at: (id: string, word?: string): number => {
+    const c = cues.find((x) => x.id === id);
+    if (!c) throw new Error(`unknown line ${id}`);
+    if (!word) return c.from;
+    const i = c.say.indexOf(word);
+    if (i < 0) throw new Error(`"${word}" not in ${id}`);
+    return c.from + Math.round((c.frames * i) / c.say.length);
+  },
+  beatStart: (beat: L["beat"]): number => {
+    const c = cues.find((x) => x.beat === beat);
+    if (!c) throw new Error(`no line in beat ${beat}`);
+    return c.from;
+  },
+});
 
-/** Frame at which `word` is spoken in line `id` (estimated by text position). */
-export const at = (id: string, word?: string): number => {
-  const c = cueOf(id);
-  if (!word) return c.from;
-  const i = c.say.indexOf(word);
-  if (i < 0) throw new Error(`"${word}" not in ${id}`);
-  return c.from + Math.round((c.frames * i) / c.say.length);
-};
-
-export const beatStart = (beat: BeatId): number =>
-  CUES.find((c) => c.beat === beat)!.from;
+export const { at, beatStart } = lookup(CUES);
 
 export type Caption = { text: string; from: number; to: number };
 
@@ -81,7 +86,7 @@ export const chunk = (text: string, max: number): string[] => {
 };
 
 /** On-screen captions: each line split into chunks timed by their length. */
-export const captions = (cues: Cue[], max: number): Caption[] =>
+export const captions = (cues: CueOf<AnyLine>[], max: number): Caption[] =>
   cues.flatMap((c) => {
     const parts = chunk(captionOf(c), max);
     const total = parts.reduce((n, p) => n + p.length, 0);
