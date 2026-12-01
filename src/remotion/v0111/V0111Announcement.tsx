@@ -16,7 +16,7 @@ import { z } from "zod";
 import { C, F } from "../explainer/theme";
 import { Backdrop, DiagramCanvas, Grain } from "../explainer/diagram";
 import type { Orientation } from "../explainer/scene";
-import { CUES, END_START, TITLE_END, TOTAL_FRAMES, captions } from "./timing";
+import { CUES, END_START, TITLE_END, TOTAL_FRAMES, at, captions } from "./timing";
 import { ARROWS, ELEMENTS, STOPS } from "./scene";
 
 export const v0111Schema = z.object({
@@ -101,7 +101,8 @@ export const V0111Announcement: React.FC<Props> = ({ orientation: o, audio }) =>
     <Backdrop />
     <DiagramCanvas elements={ELEMENTS} arrows={ARROWS} stops={STOPS} o={o} />
     <Grain />
-    <Sequence from={TITLE_END} durationInFrames={END_START - TITLE_END} layout="none">
+    {/* the tag gives way when the camera pushes into the highlights */}
+    <Sequence from={TITLE_END} durationInFrames={at("a07") - TITLE_END} layout="none">
       <Tag o={o} />
     </Sequence>
     <Sequence durationInFrames={TITLE_END}>

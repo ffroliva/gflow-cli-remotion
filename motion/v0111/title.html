@@ -18,7 +18,6 @@
   .title em { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; color: #7a2be0; letter-spacing: -1px; }
   .brick { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #fdfaff; border: 4px solid #17111f; border-radius: 14px; box-shadow: 6px 6px 0 #17111f; font-weight: 600; white-space: nowrap; }
   .brick.step { background: #dcc2ff; }
-  .counter { position: absolute; font-weight: 700; font-variant-numeric: tabular-nums; background: #17111f; color: #f2e8ff; border-radius: 999px; }
   .cursor { position: absolute; width: 56px; height: 56px; }
   .ring { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border: 5px solid #7a2be0; border-radius: 50%; opacity: 0; }
 </style>
@@ -32,7 +31,6 @@
     <span class="line"><span class="in">Making a movie</span></span>
     <span class="line"><span class="in">in <em>Google Flow</em></span></span>
   </h1>
-  <div class="counter" id="counter" data-om-id="counter">0 clicks</div>
   <div id="rings"></div>
   <svg class="cursor" id="cursor" data-om-id="cursor" viewBox="0 0 24 24"><path d="M4 2 L4 19 L8.5 15 L11.5 22 L14.5 20.7 L11.6 14 L18 14 Z" fill="#17111f" stroke="#fdfaff" stroke-width="1.4" stroke-linejoin="round"/></svg>
 </div>
@@ -46,14 +44,12 @@
 
   // Layout for the frame size: the bottom band stays clear for the video's captions.
   const L = portrait
-    ? { titleTop: 250, titleSize: 118, floor: 1590, cols: 4, rows: 9, bw: 232, bh: 72, gap: 14, font: 30, counter: [90, 640, 44], cursor: [820, 690] }
-    : { titleTop: 120, titleSize: 132, floor: 880, cols: 8, rows: 4, bw: 218, bh: 70, gap: 14, font: 30, counter: [1520, 60, 36], cursor: [1380, 450] };
+    ? { titleTop: 250, titleSize: 118, floor: 1590, cols: 4, rows: 9, bw: 232, bh: 72, gap: 14, font: 30, cursor: [820, 690] }
+    : { titleTop: 120, titleSize: 132, floor: 880, cols: 8, rows: 4, bw: 218, bh: 70, gap: 14, font: 30, cursor: [1380, 450] };
 
   const title = document.querySelector('.title');
   title.style.top = L.titleTop + 'px';
   title.style.fontSize = L.titleSize + 'px';
-  const counter = document.getElementById('counter');
-  Object.assign(counter.style, { left: L.counter[0] + 'px', top: L.counter[1] + 'px', fontSize: L.counter[2] + 'px', padding: '10px 26px' });
   const cursor = document.getElementById('cursor');
   Object.assign(cursor.style, { left: L.cursor[0] + 'px', top: L.cursor[1] + 'px' });
 
@@ -106,11 +102,6 @@
     tl.fromTo(ring, { scale: 0.2, opacity: .9 }, { scale: 1, opacity: 0, duration: .45, ease: 'power2.out' }, t);
     tl.fromTo(cursor, { scale: 1 }, { scale: .82, duration: .06, yoyo: true, repeat: 1, ease: 'power1.inOut' }, t);
   }
-
-  const count = { v: 0 };
-  tl.fromTo(counter, { opacity: 0, scale: .8 }, { opacity: 1, scale: 1, duration: .4 }, t0)
-    .fromTo(count, { v: 0 }, { v: bricks.length, duration: t1 - t0 + .3, ease: 'power1.in',
-      onUpdate: () => { const n = Math.round(count.v); counter.textContent = n + (n === 1 ? ' click' : ' clicks'); } }, t0);
 
   tl.to({}, { duration: Math.max(0.1, V.length - tl.duration()) }); // hold to the length the video needs
   window.__timelines['film'] = tl;
