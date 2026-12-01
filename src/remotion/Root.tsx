@@ -21,6 +21,8 @@ import {
   directLineSchema,
 } from "./explainer/DirectLineExplainer";
 import { TOTAL_FRAMES } from "./explainer/timing";
+import { V0111Announcement, v0111Schema } from "./v0111/V0111Announcement";
+import { TOTAL_FRAMES as V0111_FRAMES } from "./v0111/timing";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -93,6 +95,26 @@ export const RemotionRoot: React.FC = () => {
         width={SOCIAL.width}
         height={SOCIAL.height}
         schema={directLineSchema}
+        defaultProps={{ orientation: "portrait" as const, audio: true }}
+      />
+      <Composition
+        id="V0111Announcement"
+        component={V0111Announcement}
+        durationInFrames={V0111_FRAMES}
+        fps={FPS}
+        width={MASTER.width}
+        height={MASTER.height}
+        schema={v0111Schema}
+        defaultProps={{ orientation: "landscape" as const, audio: true }}
+      />
+      <Composition
+        id="V0111AnnouncementVertical"
+        component={V0111Announcement}
+        durationInFrames={V0111_FRAMES}
+        fps={FPS}
+        width={SOCIAL.width}
+        height={SOCIAL.height}
+        schema={v0111Schema}
         defaultProps={{ orientation: "portrait" as const, audio: true }}
       />
     </>

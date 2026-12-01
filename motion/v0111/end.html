@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"length","type":"number","label":"Length (s)","default":8,"min":4,"max":15,"step":0.01,"group":"Timing"},
+  {"id":"askAt","type":"number","label":"Ask appears at (s)","default":2.7,"min":0.5,"max":10,"step":0.01,"group":"Timing"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>gflow-cli v0.111.0 · end card</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/om.js"></script>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: #f2e8ff; color: #17111f; font-family: "Inter", sans-serif; }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(23,17,31,.2) 2px, transparent 2.6px); background-size: 40px 40px; }
+  .glow { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 78% 8%, rgba(189,133,251,.36), rgba(189,133,251,0) 70%); }
+  .brick { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #fdfaff; border: 4px solid #17111f; border-radius: 14px; box-shadow: 6px 6px 0 #17111f; font-weight: 600; white-space: nowrap; }
+  .brick.step { background: #dcc2ff; }
+  .stack { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .kicker { font-weight: 600; border: 4px solid #17111f; background: #fdfaff; border-radius: 999px; padding: 8px 26px; }
+  .term { background: #17111f; color: #f2e8ff; font-weight: 600; border-radius: 20px; box-shadow: 9px 9px 0 #7a2be0; white-space: pre; }
+  .term .p { color: #bd85fb; }
+  .term .ch { opacity: 0; }
+  .term .block { display: inline-block; width: .55em; height: 1em; margin-left: 4px; vertical-align: -0.12em; background: #bd85fb; }
+  .repo { font-weight: 600; background: #fdfaff; border: 5px solid #17111f; box-shadow: 8px 8px 0 #17111f; border-radius: 18px; }
+  .ask { font-weight: 800; letter-spacing: -3px; line-height: 1.05; }
+  .ask em { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; color: #7a2be0; letter-spacing: -1px; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080">
+  <div class="glow"></div>
+  <div class="dots"></div>
+  <div id="wall" data-om-id="wall"></div>
+  <div class="stack" id="stack">
+    <div class="kicker" id="kicker" data-om-id="kicker">gflow-cli · v0.111.0</div>
+    <div class="term" id="term" data-om-id="install"></div>
+    <div class="repo" id="repo" data-om-id="repo">github.com/ffroliva/gflow-cli</div>
+    <div class="ask" id="ask" data-om-id="ask">Tried it? Tell us in the <em>comments.</em></div>
+  </div>
+</div>
+
+<script>
+  const V = OM.vars();
+  const film = document.getElementById('film');
+  const W = Number(film.dataset.width), H = Number(film.dataset.height);
+  const portrait = H > W;
+  const rnd = OM.random(111);
+
+  // Layout for the frame size: the bottom band stays clear for the video's captions.
+  const L = portrait
+    ? { top: 300, gaps: [56, 70, 90], kicker: 36, term: 50, repo: 40, ask: 92, askW: 900, floor: 1590, cols: 4, rows: 9, bw: 232, bh: 72, gap: 14 }
+    : { top: 150, gaps: [44, 56, 70], kicker: 30, term: 62, repo: 46, ask: 84, askW: 1700, floor: 880, cols: 8, rows: 4, bw: 218, bh: 70, gap: 14 };
+
+  const stack = document.getElementById('stack');
+  stack.style.top = L.top + 'px';
+  const kicker = document.getElementById('kicker');
+  const term = document.getElementById('term');
+  const repo = document.getElementById('repo');
+  const ask = document.getElementById('ask');
+  kicker.style.fontSize = L.kicker + 'px';
+  Object.assign(term.style, { fontSize: L.term + 'px', padding: '0.45em 0.8em', marginTop: L.gaps[0] + 'px' });
+  Object.assign(repo.style, { fontSize: L.repo + 'px', padding: '0.4em 0.8em', marginTop: L.gaps[1] + 'px' });
+  Object.assign(ask.style, { fontSize: L.ask + 'px', maxWidth: L.askW + 'px', marginTop: L.gaps[2] + 'px' });
+
+  // The install line, one character at a time.
+  const cmd = 'pip install -U gflow-cli';
+  term.innerHTML = '<span class="p">$ </span>' + [...cmd].map((c) => `<span class="ch">${c}</span>`).join('') + '<span class="block" id="block"></span>';
+
+  // The wall of clicks from the title, standing at the start; it falls away.
+  const steps = ['prompt', 'wait', 'download', 'upload', 'retry'];
+  const wall = document.getElementById('wall');
+  const bricks = [];
+  for (let row = 0; row < L.rows; row++) {
+    const n = row % 2 ? L.cols - 1 : L.cols;
+    const x0 = (W - (n * L.bw + (n - 1) * L.gap)) / 2;
+    for (let c = 0; c < n; c++) {
+      const b = document.createElement('div');
+      const isStep = rnd() < 0.3;
+      b.className = 'brick' + (isStep ? ' step' : '');
+      b.textContent = isStep ? steps[Math.floor(rnd() * steps.length)] : 'click';
+      Object.assign(b.style, {
+        left: x0 + c * (L.bw + L.gap) + 'px', top: L.floor - (row + 1) * (L.bh + L.gap) + 'px',
+        width: L.bw + 'px', height: L.bh + 'px', fontSize: '30px',
+      });
+      wall.appendChild(b);
+      bricks.push(b);
+    }
+  }
+
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
+
+  tl.addLabel('scene:clear', 0);
+  bricks.forEach((b, i) => {
+    tl.to(b, { y: H + 200, rotation: (rnd() - 0.5) * 70, duration: .7, ease: 'power2.in' }, 0.05 + ((bricks.length - i) / bricks.length) * 0.45);
+  });
+
+  tl.addLabel('scene:install', 0.45)
+    .fromTo(kicker, { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: .5 }, 0.45)
+    .fromTo(term, { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .45, ease: 'back.out(1.6)' }, 0.6);
+  term.querySelectorAll('.ch').forEach((ch, i) => tl.set(ch, { opacity: 1 }, 0.85 + i * 0.035));
+  const typed = 0.85 + cmd.length * 0.035;
+  [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6].forEach((d, i) =>
+    tl.set('#block', { opacity: i % 2 ? 1 : 0 }, typed + 0.25 + d * 0.5));
+
+  tl.addLabel('scene:repo', typed + 0.15)
+    .fromTo(repo, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .5, ease: 'back.out(1.6)' }, typed + 0.15);
+
+  tl.addLabel('scene:ask', V.askAt)
+    .fromTo(ask, { opacity: 0, y: 40, scale: .96 }, { opacity: 1, y: 0, scale: 1, duration: .7, ease: 'expo.out' }, V.askAt);
+
+  tl.to({}, { duration: Math.max(0.1, V.length - tl.duration()) }); // hold to the length the video needs
+  window.__timelines['film'] = tl;
+</script>
+</body>
+</html>
