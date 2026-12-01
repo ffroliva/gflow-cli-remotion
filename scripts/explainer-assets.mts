@@ -1,21 +1,51 @@
 #!/usr/bin/env tsx
 /**
- * Write the DirectLineExplainer side files from the same cues the video uses:
- * an .srt captions file and the chapter list (for a video description).
+ * Write a narrated video's side files from the same cues the video uses:
+ * an .srt and a .vtt captions file and the chapter list (for a video description).
  *
- * Usage: pnpm exec tsx scripts/explainer-assets.mts [--out out/v0108-direct-line]
+ * Usage: pnpm exec tsx scripts/explainer-assets.mts [--video v0108|v0111] [--out DIR]
  */
 
 import { parseArgs } from "node:util";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CUES, FPS, TOTAL_FRAMES, captions, beatStart } from "../src/remotion/explainer/timing";
-import type { BeatId } from "../src/remotion/explainer/script";
+import * as v0108 from "../src/remotion/explainer/timing";
+import * as v0111 from "../src/remotion/v0111/timing";
+
+// YouTube ignores a chapter list unless every chapter is at least 10 s, so
+// short beats share a chapter with their neighbour.
+const VIDEOS = {
+  v0108: {
+    name: "DirectLineExplainer",
+    out: "out/v0108-direct-line",
+    timing: v0108,
+    chapters: [
+      ["goal", "What you want, and the robot hand"],
+      ["dissect", "v0.108: a direct line to Flow"],
+      ["steady", "Less left to break"],
+      ["human", "A human in the loop, and what's next"],
+    ],
+  },
+  v0111: {
+    name: "V0111Announcement",
+    out: "out/v0111",
+    timing: v0111,
+    chapters: [
+      ["title", "Making a movie in Google Flow by hand"],
+      ["better", "Hand the job to your AI agent"],
+      ["new", "What's new in gflow-cli v0.111"],
+    ],
+  },
+} as const;
 
 const { values } = parseArgs({
-  options: { out: { type: "string", default: "out/v0108-direct-line" } },
+  options: { video: { type: "string", default: "v0108" }, out: { type: "string" } },
 });
-const out = values.out!;
+const video = VIDEOS[values.video as keyof typeof VIDEOS];
+if (!video) throw new Error(`--video must be one of ${Object.keys(VIDEOS).join(", ")}`);
+const { CUES, FPS, TOTAL_FRAMES, captions, beatStart } = video.timing;
+const start = beatStart as (beat: string) => number;
+const out = values.out ?? video.out;
 mkdirSync(out, { recursive: true });
 
 const stamp = (frame: number) => {
@@ -27,32 +57,24 @@ const stamp = (frame: number) => {
 const srt = captions(CUES, 66)
   .map((c, i) => `${i + 1}\n${stamp(c.from)} --> ${stamp(c.to)}\n${c.text}\n`)
   .join("\n");
-writeFileSync(join(out, "DirectLineExplainer.srt"), srt);
+writeFileSync(join(out, `${video.name}.srt`), srt);
 // WebVTT for the HTML <track>: same cues, "." before the milliseconds
 writeFileSync(
-  join(out, "DirectLineExplainer.vtt"),
+  join(out, `${video.name}.vtt`),
   "WEBVTT\n\n" + srt.replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, "$1.$2"),
 );
 
-// YouTube ignores a chapter list unless every chapter is at least 10 s, so
-// short beats share a chapter with their neighbour.
-const CHAPTERS: [BeatId, string][] = [
-  ["goal", "What you want, and the robot hand"],
-  ["dissect", "v0.108: a direct line to Flow"],
-  ["steady", "Less left to break"],
-  ["human", "A human in the loop, and what's next"],
-];
 const mmss = (f: number) => {
   const s = Math.floor(f / FPS);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
-const chapters = CHAPTERS.map(([b, title], i) => ({
-  time: i === 0 ? "0:00" : mmss(beatStart(b)),
+const chapters = video.chapters.map(([b, title], i) => ({
+  time: i === 0 ? "0:00" : mmss(start(b)),
   title,
 }));
-const ends = [...CHAPTERS.slice(1).map(([b]) => beatStart(b)), TOTAL_FRAMES];
-CHAPTERS.forEach(([b], i) => {
-  const len = (ends[i]! - (i === 0 ? 0 : beatStart(b))) / FPS;
+const ends = [...video.chapters.slice(1).map(([b]) => start(b)), TOTAL_FRAMES];
+video.chapters.forEach(([b], i) => {
+  const len = (ends[i]! - (i === 0 ? 0 : start(b))) / FPS;
   if (len < 10) throw new Error(`chapter "${b}" is ${len.toFixed(1)} s; YouTube needs 10 s`);
 });
 writeFileSync(join(out, "chapters.json"), JSON.stringify(chapters, null, 2) + "\n");
