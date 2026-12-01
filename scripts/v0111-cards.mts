@@ -51,6 +51,10 @@ for (const [card, spec] of Object.entries(CARDS)) {
       'data-width="1920" data-height="1080"',
       `data-width="${w}" data-height="${h}"`,
     );
+    // Published cards never carry the huashu-motion signature.
+    if (!html.includes('data-om-signature="off"')) {
+      throw new Error(`motion/v0111/${card}.html must set data-om-signature="off"`);
+    }
     writeFileSync(join(dir, "index.html"), html);
     om("fonts", "add", "Inter", dir);
     // a shell would split the family name unquoted
