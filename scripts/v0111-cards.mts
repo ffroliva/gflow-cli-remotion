@@ -21,8 +21,9 @@ import { join, resolve } from "node:path";
 import { END_START, FPS, TITLE_END, TOTAL_FRAMES, at } from "../src/remotion/v0111/timing";
 
 const [bin, ...pre] = (process.env.OM_CMD ?? "npx --yes huashu-motion").trim().split(/\s+/);
+const shell = process.platform === "win32" && bin === "npx"; // npx is a .cmd on Windows
 const om = (...args: string[]): string => {
-  const r = spawnSync(bin!, [...pre, ...args], { encoding: "utf8", shell: process.platform === "win32" && bin === "npx" });
+  const r = spawnSync(bin!, [...pre, ...args], { encoding: "utf8", shell });
   if (r.error) throw r.error;
   if (r.status !== 0) throw new Error(`om ${args.join(" ")} failed (${r.status}): ${r.stderr || r.stdout}`);
   return r.stdout.trim();
@@ -52,7 +53,8 @@ for (const [card, spec] of Object.entries(CARDS)) {
     );
     writeFileSync(join(dir, "index.html"), html);
     om("fonts", "add", "Inter", dir);
-    om("fonts", "add", "Playfair Display", dir);
+    // a shell would split the family name unquoted
+    om("fonts", "add", shell ? '"Playfair Display"' : "Playfair Display", dir);
     for (const [k, v] of Object.entries({ length: spec.length, ...spec.vars })) {
       om("set", `${k}=${v.toFixed(3)}`, dir);
     }
