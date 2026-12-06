@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"length","type":"number","label":"Length (s)","default":5,"min":3,"max":12,"step":0.01,"group":"Timing"}
+]'>
+<head>
+<meta charset="utf-8">
+<title>gflow-cli v0.115.0 · title</title>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/om.js"></script>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: #f2e8ff; color: #17111f; font-family: "Inter", sans-serif; }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(23,17,31,.2) 2px, transparent 2.6px); background-size: 40px 40px; }
+  .glow { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 78% 8%, rgba(189,133,251,.36), rgba(189,133,251,0) 70%); }
+  .title { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-weight: 800; letter-spacing: -4px; line-height: 1.02; }
+  .title .line { display: block; overflow: hidden; padding-bottom: 8px; }
+  .title .in { display: inline-block; }
+  .title em { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; color: #7a2be0; letter-spacing: -1px; }
+  .brick { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #fdfaff; border: 4px solid #17111f; border-radius: 14px; box-shadow: 6px 6px 0 #17111f; font-weight: 600; white-space: nowrap; }
+  .brick.step { background: #dcc2ff; }
+  .cursor { position: absolute; width: 56px; height: 56px; }
+  .ring { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border: 5px solid #7a2be0; border-radius: 50%; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-om-signature="off">
+  <div class="glow"></div>
+  <div class="dots"></div>
+  <div id="wall" data-om-id="wall"></div>
+  <h1 class="title" data-om-id="title">
+    <span class="line"><span class="in">Your AI tools,</span></span>
+    <span class="line"><span class="in">now in <em>Google Flow</em></span></span>
+  </h1>
+  <div id="rings"></div>
+  <svg style="display:none" class="cursor" id="cursor" data-om-id="cursor" viewBox="0 0 24 24"><path d="M4 2 L4 19 L8.5 15 L11.5 22 L14.5 20.7 L11.6 14 L18 14 Z" fill="#17111f" stroke="#fdfaff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</div>
+
+<script>
+  const V = OM.vars();
+  const film = document.getElementById('film');
+  const W = Number(film.dataset.width), H = Number(film.dataset.height);
+  const portrait = H > W;
+  const rnd = OM.random(115);
+
+  // Layout for the frame size: the bottom band stays clear for the video's captions.
+  const L = portrait
+    ? { titleTop: 250, titleSize: 104, floor: 1590, cols: 4, rows: 9, bw: 232, bh: 72, gap: 14, font: 30, cursor: [820, 690] }
+    : { titleTop: 120, titleSize: 132, floor: 880, cols: 8, rows: 4, bw: 218, bh: 70, gap: 14, font: 30, cursor: [1380, 450] };
+
+  const title = document.querySelector('.title');
+  title.style.top = L.titleTop + 'px';
+  title.style.fontSize = L.titleSize + 'px';
+  const cursor = document.getElementById('cursor');
+  Object.assign(cursor.style, { left: L.cursor[0] + 'px', top: L.cursor[1] + 'px' });
+
+  // The wall: bricks of manual work, bottom row first; odd rows sit half a brick in.
+  const steps = ['Open WebUI', 'LibreChat', 'OpenAI SDK', 'images.edit', '/v1/models'];
+  const wall = document.getElementById('wall');
+  const bricks = [];
+  for (let row = 0; row < L.rows; row++) {
+    const odd = row % 2 === 1;
+    const n = odd ? L.cols - 1 : L.cols;
+    const span = n * L.bw + (n - 1) * L.gap;
+    const x0 = (W - span) / 2;
+    for (let c = 0; c < n; c++) {
+      const b = document.createElement('div');
+      const isStep = rnd() < 0.3;
+      b.className = 'brick' + (isStep ? ' step' : '');
+      b.textContent = isStep ? steps[Math.floor(rnd() * steps.length)] : 'POST';
+      Object.assign(b.style, {
+        left: x0 + c * (L.bw + L.gap) + 'px',
+        top: L.floor - (row + 1) * (L.bh + L.gap) + 'px',
+        width: L.bw + 'px', height: L.bh + 'px', fontSize: L.font + 'px',
+      });
+      wall.appendChild(b);
+      bricks.push({ el: b, row, y: L.floor - (row + 1) * (L.bh + L.gap) });
+    }
+  }
+
+  const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
+
+  tl.addLabel('scene:title', 0)
+    .fromTo('.title .in', { yPercent: 110 }, { yPercent: 0, duration: .8, stagger: .12, ease: 'expo.out' }, 0);
+
+  // Bricks fall in, faster and faster, as the clicks pile up.
+  const t0 = 0.35, t1 = 3.4;
+  bricks.forEach((b, i) => {
+    const t = t0 + (t1 - t0) * Math.pow(i / bricks.length, 0.8);
+    tl.fromTo(b.el, { y: -(b.y + L.bh + 60), rotation: (rnd() - 0.5) * 24 },
+      { y: 0, rotation: (rnd() - 0.5) * 4, duration: .5, ease: 'bounce.out' }, t);
+  });
+
+  // The cursor clicks once for every few bricks; each click rings out.
+  const rings = document.getElementById('rings');
+  const clicks = 0; // v0.115: no clicking, the tools stack up on their own
+  for (let k = 0; k < clicks; k++) {
+    const t = t0 + (t1 - t0) * Math.pow(k / clicks, 0.8);
+    const ring = document.createElement('div');
+    ring.className = 'ring';
+    Object.assign(ring.style, { left: L.cursor[0] + 8 + 'px', top: L.cursor[1] + 6 + 'px' });
+    rings.appendChild(ring);
+    tl.fromTo(ring, { scale: 0.2, opacity: .9 }, { scale: 1, opacity: 0, duration: .45, ease: 'power2.out' }, t);
+    tl.fromTo(cursor, { scale: 1 }, { scale: .82, duration: .06, yoyo: true, repeat: 1, ease: 'power1.inOut' }, t);
+  }
+
+  tl.to({}, { duration: Math.max(0.1, V.length - tl.duration()) }); // hold to the length the video needs
+  window.__timelines['film'] = tl;
+</script>
+</body>
+</html>

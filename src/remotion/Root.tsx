@@ -23,6 +23,8 @@ import {
 import { TOTAL_FRAMES } from "./explainer/timing";
 import { V0111Announcement, v0111Schema } from "./v0111/V0111Announcement";
 import { TOTAL_FRAMES as V0111_FRAMES } from "./v0111/timing";
+import { V0115Announcement, v0115Schema } from "./v0115/V0115Announcement";
+import { TOTAL_FRAMES as V0115_FRAMES } from "./v0115/timing";
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -115,6 +117,26 @@ export const RemotionRoot: React.FC = () => {
         width={SOCIAL.width}
         height={SOCIAL.height}
         schema={v0111Schema}
+        defaultProps={{ orientation: "portrait" as const, audio: true }}
+      />
+      <Composition
+        id="V0115Announcement"
+        component={V0115Announcement}
+        durationInFrames={V0115_FRAMES}
+        fps={FPS}
+        width={MASTER.width}
+        height={MASTER.height}
+        schema={v0115Schema}
+        defaultProps={{ orientation: "landscape" as const, audio: true }}
+      />
+      <Composition
+        id="V0115AnnouncementVertical"
+        component={V0115Announcement}
+        durationInFrames={V0115_FRAMES}
+        fps={FPS}
+        width={SOCIAL.width}
+        height={SOCIAL.height}
+        schema={v0115Schema}
         defaultProps={{ orientation: "portrait" as const, audio: true }}
       />
     </>
