@@ -69,6 +69,15 @@ A narrated explainer of gflow-cli v0.108.0 (Flow's own requests instead of the w
 - `scripts/explainer-assets.mts` writes the `.srt`/`.vtt` captions and the chapter list to `out/v0108-direct-line/`.
 - Render with `pnpm exec remotion render src/remotion/index.ts DirectLineExplainer out/v0108-direct-line/DirectLineExplainer.mp4`.
 
+## Avatar overlay: FlowAvatarTV
+
+A broadcast-style overlay ("gflowTV") on a talking-avatar cut made with gflow-cli: a title over the silent opening, a live bug, camera labels, a name lower third, word-lit captions, a news ticker and an end card. The cut's own audio plays untouched, so the lip sync measured on the cut carries over. The full recipe, from character to overlay, is [gflow-cli's avatar video recipe](https://github.com/ffroliva/gflow-cli/blob/develop/docs/AVATAR_VIDEO_RECIPE.md).
+
+1. Copy your assembled cut to `public/flow-avatar/cut.mp4` and its last frame to `public/flow-avatar/last.png` (`ffmpeg -sseof -0.1 -i public/flow-avatar/cut.mp4 -frames:v 1 public/flow-avatar/last.png`). Both are gitignored.
+2. Edit `src/remotion/flow-avatar/timing.ts`: the cut length, the take boundaries, and one caption cue per spoken phrase. Time the cues from `ffmpeg -i cut.mp4 -af silencedetect=noise=-32dB:d=0.25 -f null -`.
+3. Render with `pnpm exec remotion render src/remotion/index.ts FlowAvatarTV out/flow-avatar-tv.mp4 --crf=18`.
+4. Put the cut's audio back on the render, so the sound is the measured original: `ffmpeg -i out/flow-avatar-tv.mp4 -i public/flow-avatar/cut.mp4 -map 0:v -map 1:a -c:v copy -af apad -c:a aac -shortest out/flow-avatar-tv-synced.mp4`. Remotion's own audio track measured 43 ms late on this composition.
+
 ## Outputs
 
 | Stage | Location |
