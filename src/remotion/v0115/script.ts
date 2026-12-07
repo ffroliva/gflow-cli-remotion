@@ -17,9 +17,9 @@ export const LINES: Line[] = [
   {
     id: "a01",
     beat: "title",
-    say: "Your AI tools already speak OpenAI. <|prosody:pause|> Now they can make images in Google Flow.",
-    caption: "Your AI tools already speak OpenAI. Now they can make images in Google Flow.",
-    direct: "<|emotion:enthusiasm|>",
+    say: "Change one line of your OpenAI code. <|prosody:long_pause|><|emotion:enthusiasm|><|prosody:expressive_high|>Now it makes images with Google Flow.",
+    caption: "Change one line of your OpenAI code. Now it makes images with Google Flow.",
+    direct: "<|emotion:contemplation|>",
   },
   {
     id: "a02",
