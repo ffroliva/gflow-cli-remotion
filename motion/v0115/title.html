@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-composition-variables='[
-  {"id":"length","type":"number","label":"Length (s)","default":6,"min":3,"max":12,"step":0.01,"group":"Timing"}
+  {"id":"length","type":"number","label":"Length (s)","default":3,"min":2,"max":12,"step":0.01,"group":"Timing"}
 ]'>
 <head>
 <meta charset="utf-8">
@@ -12,18 +12,11 @@
   #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: #f2e8ff; color: #17111f; font-family: "Inter", sans-serif; }
   .dots { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(23,17,31,.2) 2px, transparent 2.6px); background-size: 40px 40px; }
   .glow { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 78% 8%, rgba(189,133,251,.36), rgba(189,133,251,0) 70%); }
-  .stack { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; }
-  .code { background: #17111f; color: #f2e8ff; border-radius: 24px; box-shadow: 10px 10px 0 #7a2be0; font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; font-weight: 600; white-space: pre; }
-  .code .ln { display: block; position: relative; padding: 0 .4em; border-radius: 8px; }
-  .code .k { color: #bd85fb; }
-  .code .del { color: #ff9aa8; background: rgba(255,90,110,.16); }
-  .code .add { color: #8ef0b4; background: rgba(60,220,130,.16); }
-  .code .strike { position: absolute; left: 1.6em; right: .4em; top: 52%; height: 4px; background: #ff9aa8; transform-origin: left center; transform: scaleX(0); }
-  .code .ch { opacity: 0; }
-  .code .caret { display: inline-block; width: .55em; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: #8ef0b4; }
-  .badge { font-weight: 700; background: #fdfaff; border: 4px solid #17111f; border-radius: 999px; box-shadow: 6px 6px 0 #17111f; padding: .25em .9em; }
-  .head { font-weight: 800; letter-spacing: -3px; line-height: 1.04; text-align: center; }
-  .head em { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; color: #7a2be0; letter-spacing: -1px; }
+  .stack { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .kicker { font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; font-weight: 700; background: #17111f; color: #f2e8ff; border-radius: 999px; box-shadow: 6px 6px 0 #7a2be0; padding: .3em 1em; }
+  .ver { font-weight: 800; letter-spacing: -6px; line-height: 1; }
+  .ver em { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; color: #7a2be0; letter-spacing: -2px; }
+  .out { font-weight: 800; letter-spacing: -3px; background: #fdfaff; border: 5px solid #17111f; border-radius: 22px; box-shadow: 10px 10px 0 #17111f; padding: .05em .45em; }
 </style>
 </head>
 <body>
@@ -31,9 +24,9 @@
   <div class="glow"></div>
   <div class="dots"></div>
   <div class="stack" id="stack">
-    <div class="badge" id="badge" data-om-id="badge">1 line changed</div>
-    <div class="code" id="code" data-om-id="code"><span class="ln" id="l1">client = <span class="k">OpenAI</span>(</span><span class="ln del" id="l2">-   base_url="https://api.openai.com/v1",<span class="strike" id="strike"></span></span><span class="ln add" id="l3">+   base_url=<span id="typed"></span><span class="caret" id="caret"></span></span><span class="ln" id="l4">)</span></div>
-    <div class="head" id="head" data-om-id="head">Same code. <em>Google Flow</em> images.</div>
+    <div class="kicker" id="kicker" data-om-id="kicker">pip install -U gflow-cli</div>
+    <div class="ver" id="ver" data-om-id="ver">gflow <em>v0.115.0</em></div>
+    <div class="out" id="out" data-om-id="out">is out!</div>
   </div>
 </div>
 
@@ -45,44 +38,24 @@
 
   // Layout for the frame size: the bottom band stays clear for the video's captions.
   const L = portrait
-    ? { top: 330, code: 32, pad: '34px 26px', gap: [60, 90], badge: 40, head: 92, headW: 920 }
-    : { top: 150, code: 50, pad: '40px 48px', gap: [48, 70], badge: 40, head: 104, headW: 1700 };
+    ? { top: 470, kicker: 38, ver: 150, out: 110, gap: [70, 60] }
+    : { top: 200, kicker: 40, ver: 230, out: 130, gap: [60, 50] };
 
-  const stack = document.getElementById('stack');
-  stack.style.top = L.top + 'px';
-  const code = document.getElementById('code');
-  Object.assign(code.style, { fontSize: L.code + 'px', padding: L.pad, marginTop: L.gap[0] + 'px' });
-  const badge = document.getElementById('badge');
-  badge.style.fontSize = L.badge + 'px';
-  const head = document.getElementById('head');
-  Object.assign(head.style, { fontSize: L.head + 'px', maxWidth: L.headW + 'px', marginTop: L.gap[1] + 'px' });
-
-  // The new base_url, one character at a time.
-  const url = '"http://127.0.0.1:8000/v1",';
-  const typed = document.getElementById('typed');
-  typed.innerHTML = [...url].map((c) => `<span class="ch">${c}</span>`).join('');
+  document.getElementById('stack').style.top = L.top + 'px';
+  const kicker = document.getElementById('kicker');
+  kicker.style.fontSize = L.kicker + 'px';
+  const ver = document.getElementById('ver');
+  Object.assign(ver.style, { fontSize: L.ver + 'px', marginTop: L.gap[0] + 'px' });
+  const out = document.getElementById('out');
+  Object.assign(out.style, { fontSize: L.out + 'px', marginTop: L.gap[1] + 'px' });
 
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
-
-  tl.set('#l3', { opacity: 0 }, 0).set(badge, { opacity: 0 }, 0).set(head, { opacity: 0 }, 0);
-  tl.addLabel('scene:code', 0)
-    .fromTo(code, { opacity: 0, y: 40, scale: .96 }, { opacity: 1, y: 0, scale: 1, duration: .6, ease: 'expo.out' }, 0);
-
-  tl.addLabel('scene:strike', 0.8)
-    .to('#strike', { scaleX: 1, duration: .45, ease: 'power2.inOut' }, 0.8)
-    .to('#l2', { opacity: .55, duration: .3 }, 1.2)
-    .to('#l3', { opacity: 1, duration: .2 }, 1.3);
-
-  const t0 = 1.45;
-  typed.querySelectorAll('.ch').forEach((ch, i) => tl.set(ch, { opacity: 1 }, t0 + i * 0.045));
-  const done = t0 + url.length * 0.045;
-  [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach((k) => tl.set('#caret', { opacity: k % 2 ? 1 : 0 }, done + 0.1 + k * 0.4));
-
-  tl.addLabel('scene:badge', done)
-    .fromTo(badge, { opacity: 0, y: -20, scale: .8 }, { opacity: 1, y: 0, scale: 1, duration: .5, ease: 'back.out(2)' }, done);
-
-  tl.addLabel('scene:head', done + 0.35)
-    .fromTo(head, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .7, ease: 'expo.out' }, done + 0.35);
+  tl.addLabel('scene:kicker', 0)
+    .fromTo(kicker, { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: .45 }, 0);
+  tl.addLabel('scene:ver', 0.15)
+    .fromTo(ver, { opacity: 0, y: 50, scale: .94 }, { opacity: 1, y: 0, scale: 1, duration: .7, ease: 'expo.out' }, 0.15);
+  tl.addLabel('scene:out', 0.7)
+    .fromTo(out, { opacity: 0, scale: .6, rotation: -6 }, { opacity: 1, scale: 1, rotation: -3, duration: .55, ease: 'back.out(2.2)' }, 0.7);
 
   tl.to({}, { duration: Math.max(0.1, V.length - tl.duration()) }); // hold to the length the video needs
   window.__timelines['film'] = tl;

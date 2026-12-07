@@ -61,9 +61,9 @@ export const ELEMENTS: El[] = [
   { kind: "chip", id: "c_h2", label: "on flow.google.com · 2,198 projects live", tone: "ok", in: at("a07") + 6, r: scope(H.h2, 720, 760) },
   { kind: "box", id: "b_h3", label: "Names checked first", sub: "projects · characters · before anything reaches Flow", in: at("a08"), hot: [at("a08"), at("a09")], r: H.h3 },
   { kind: "chip", id: "c_h3", label: "exit 2 · charged: no", tone: "ok", in: at("a08", "costs"), r: scope(H.h3, 460, 500) },
-  { kind: "box", id: "b_h4", label: "Flow changelog watch", sub: "a daily job · one issue per new entry", in: at("a09"), hot: [at("a09"), beatStart("cta")], r: H.h4 },
-  { kind: "chip", id: "c_h4", label: "GitHub Actions", tone: "ok", in: at("a09", "issue"), r: scope(H.h4, 360, 400) },
-  { kind: "note", id: "n_h4", text: "also: project create without a browser · opt-in, GFLOW_CLI_WIRE_WRITES=1", in: at("a09", "entry"), r: { l: r(4860, 930, 1820, 40), p: r(90, 5985, 900, 40) } },
+  { kind: "box", id: "b_h4", label: "Two bugs resolved", sub: "video extend saves its clip · renames show Flow's title", in: at("a09"), hot: [at("a09"), beatStart("cta")], r: H.h4 },
+  { kind: "chip", id: "c_h4", label: "fixed in v0.115.0", tone: "ok", in: at("a09", "extend"), r: scope(H.h4, 420, 460) },
+  { kind: "note", id: "n_h4", text: "also: a daily Flow changelog watch · project create without a browser, opt-in", in: at("a09", "renamed"), r: { l: r(4860, 930, 1820, 40), p: r(90, 5985, 900, 40) } },
 ];
 
 export const ARROWS: Arrow[] = [
