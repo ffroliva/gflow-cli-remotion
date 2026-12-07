@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-composition-variables='[
-  {"id":"length","type":"number","label":"Length (s)","default":3,"min":2,"max":12,"step":0.01,"group":"Timing"}
+  {"id":"length","type":"number","label":"Length (s)","default":3.5,"min":2,"max":12,"step":0.01,"group":"Timing"}
 ]'>
 <head>
 <meta charset="utf-8">
@@ -9,24 +9,41 @@
 <script src="vendor/om.js"></script>
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-  #film { position: relative; width: 100%; height: 100%; overflow: hidden; background: #f2e8ff; color: #17111f; font-family: "Inter", sans-serif; }
-  .dots { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(23,17,31,.2) 2px, transparent 2.6px); background-size: 40px 40px; }
-  .glow { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 55% at 78% 8%, rgba(189,133,251,.36), rgba(189,133,251,0) 70%); }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; color: #17111f; font-family: "Inter", sans-serif;
+    background: radial-gradient(ellipse 90% 70% at 50% 42%, #fbf8ff 0%, #f2e8ff 55%, #e6d6fb 100%); }
+  .orb { position: absolute; border-radius: 50%; filter: blur(90px); }
+  .orb.a { background: rgba(160, 95, 245, .38); }
+  .orb.b { background: rgba(255, 170, 225, .30); }
+  .grid { position: absolute; inset: 0; opacity: .5;
+    background-image: linear-gradient(rgba(23,17,31,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(23,17,31,.05) 1px, transparent 1px);
+    -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, #000 0%, transparent 75%);
+            mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, #000 0%, transparent 75%); }
   .stack { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .kicker { font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; font-weight: 700; background: #17111f; color: #f2e8ff; border-radius: 999px; box-shadow: 6px 6px 0 #7a2be0; padding: .3em 1em; }
-  .ver { font-weight: 800; letter-spacing: -6px; line-height: 1; }
-  .ver em { font-family: "Playfair Display", serif; font-style: italic; font-weight: 700; color: #7a2be0; letter-spacing: -2px; }
-  .out { font-weight: 800; letter-spacing: -3px; background: #fdfaff; border: 5px solid #17111f; border-radius: 22px; box-shadow: 10px 10px 0 #17111f; padding: .05em .45em; }
+  .eyebrow { display: inline-flex; align-items: center; gap: .55em; font-weight: 600; letter-spacing: .18em; text-transform: uppercase;
+    color: #5b1fb3; background: rgba(255,255,255,.7); border: 1.5px solid rgba(122,43,224,.25); border-radius: 999px; padding: .5em 1.1em; }
+  .eyebrow .dot { width: .55em; height: .55em; border-radius: 50%; background: #2fbf71; box-shadow: 0 0 0 .3em rgba(47,191,113,.18); }
+  .name { font-weight: 800; letter-spacing: -.035em; line-height: 1; }
+  .ver { position: relative; font-weight: 800; letter-spacing: -.025em; line-height: .95; padding: 0 .04em;
+    background: linear-gradient(100deg, #5a17c9 0%, #8b3dff 45%, #c457e8 70%, #8b3dff 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .out { font-weight: 600; color: #4a4157; letter-spacing: -.01em; }
+  .term { display: inline-flex; align-items: center; gap: .7em; font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; font-weight: 600;
+    background: #17111f; color: #f2e8ff; border-radius: 16px; padding: .6em 1.1em; box-shadow: 0 18px 40px -12px rgba(58,18,120,.45); }
+  .term .p { color: #b98bff; }
+  #cmd { display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom; }
+  .term .cur { display: inline-block; width: .55em; height: 1.05em; background: #b98bff; vertical-align: -.15em; margin-left: .1em; }
 </style>
 </head>
 <body>
 <div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-om-signature="off">
-  <div class="glow"></div>
-  <div class="dots"></div>
+  <div class="orb a" id="orbA"></div>
+  <div class="orb b" id="orbB"></div>
+  <div class="grid"></div>
   <div class="stack" id="stack">
-    <div class="kicker" id="kicker" data-om-id="kicker">pip install -U gflow-cli</div>
-    <div class="ver" id="ver" data-om-id="ver">gflow <em>v0.115.0</em></div>
-    <div class="out" id="out" data-om-id="out">is out!</div>
+    <div class="eyebrow" id="eyebrow" data-om-id="eyebrow"><span class="dot"></span>New release</div>
+    <div class="name" id="name" data-om-id="name">gflow</div>
+    <div class="ver" id="ver" data-om-id="ver">v0.115.0</div>
+    <div class="out" id="out" data-om-id="out">is out, on PyPI now</div>
+    <div class="term" id="term" data-om-id="term"><span class="p">$</span><span id="cmd">pip install -U gflow-cli</span><span class="cur" id="cur"></span></div>
   </div>
 </div>
 
@@ -38,24 +55,40 @@
 
   // Layout for the frame size: the bottom band stays clear for the video's captions.
   const L = portrait
-    ? { top: 470, kicker: 38, ver: 150, out: 110, gap: [70, 60] }
-    : { top: 200, kicker: 40, ver: 230, out: 130, gap: [60, 50] };
+    ? { top: 600, eyebrow: 30, name: 170, ver: 220, out: 50, term: 36, gaps: [56, 10, 0, 34, 70] }
+    : { top: 150, eyebrow: 24, name: 120, ver: 250, out: 44, term: 32, gaps: [0, 38, 4, 26, 48] };
 
-  document.getElementById('stack').style.top = L.top + 'px';
-  const kicker = document.getElementById('kicker');
-  kicker.style.fontSize = L.kicker + 'px';
-  const ver = document.getElementById('ver');
-  Object.assign(ver.style, { fontSize: L.ver + 'px', marginTop: L.gap[0] + 'px' });
-  const out = document.getElementById('out');
-  Object.assign(out.style, { fontSize: L.out + 'px', marginTop: L.gap[1] + 'px' });
+  const $ = (id) => document.getElementById(id);
+  $('stack').style.top = L.top + 'px';
+  const parts = ['eyebrow', 'name', 'ver', 'out', 'term'];
+  parts.forEach((id, i) => Object.assign($(id).style, { fontSize: L[id] + 'px', marginTop: (i ? L.gaps[i] : 0) + 'px' }));
+  Object.assign($('orbA').style, portrait
+    ? { width: '900px', height: '900px', left: '-250px', top: '250px' }
+    : { width: '1100px', height: '900px', left: '-200px', top: '-300px' });
+  Object.assign($('orbB').style, portrait
+    ? { width: '800px', height: '800px', right: '-300px', top: '900px' }
+    : { width: '900px', height: '800px', right: '-250px', top: '350px' });
+
+  const CMD_LEN = $('cmd').textContent.length;
 
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } });
-  tl.addLabel('scene:kicker', 0)
-    .fromTo(kicker, { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: .45 }, 0);
-  tl.addLabel('scene:ver', 0.15)
-    .fromTo(ver, { opacity: 0, y: 50, scale: .94 }, { opacity: 1, y: 0, scale: 1, duration: .7, ease: 'expo.out' }, 0.15);
-  tl.addLabel('scene:out', 0.7)
-    .fromTo(out, { opacity: 0, scale: .6, rotation: -6 }, { opacity: 1, scale: 1, rotation: -3, duration: .55, ease: 'back.out(2.2)' }, 0.7);
+  tl.addLabel('scene:bg', 0)
+    .fromTo('#orbA', { x: -60, y: -30, scale: .9 }, { x: 40, y: 20, scale: 1.05, duration: 6, ease: 'sine.inOut' }, 0)
+    .fromTo('#orbB', { x: 50, y: 30 }, { x: -40, y: -20, duration: 6, ease: 'sine.inOut' }, 0);
+  tl.addLabel('scene:eyebrow', 0)
+    .fromTo('#eyebrow', { opacity: 0, y: -18 }, { opacity: 1, y: 0, duration: .5 }, 0.05);
+  tl.addLabel('scene:name', 0.15)
+    .fromTo('#name', { opacity: 0, y: 40, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: .7, ease: 'expo.out' }, 0.15);
+  tl.addLabel('scene:ver', 0.3)
+    .fromTo('#ver', { opacity: 0, y: 60, scale: .92, filter: 'blur(14px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: .9, ease: 'expo.out' }, 0.3)
+    .fromTo('#ver', { backgroundPosition: '0% 0' }, { backgroundPosition: '100% 0', duration: 2.4, ease: 'sine.inOut' }, 0.3);
+  tl.addLabel('scene:out', 0.75)
+    .fromTo('#out', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .5 }, 0.75);
+  tl.addLabel('scene:term', 1.0)
+    .fromTo('#term', { opacity: 0, y: 24, scale: .96 }, { opacity: 1, y: 0, scale: 1, duration: .5 }, 1.0)
+    .fromTo('#cmd', { maxWidth: '0ch' }, { maxWidth: CMD_LEN + 'ch', duration: .9, ease: `steps(${CMD_LEN})` }, 1.2);
+  // a steady cursor blink, driven by the timeline so every render frame is deterministic
+  for (let t = 2.2; t + 0.5 < V.length; t += 1.0) tl.set('#cur', { opacity: 0 }, t).set('#cur', { opacity: 1 }, t + 0.5);
 
   tl.to({}, { duration: Math.max(0.1, V.length - tl.duration()) }); // hold to the length the video needs
   window.__timelines['film'] = tl;

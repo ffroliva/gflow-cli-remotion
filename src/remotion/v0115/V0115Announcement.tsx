@@ -28,7 +28,9 @@ type Props = z.infer<typeof v0115Schema>;
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const FADE = 8; // frames of cross-fade between a card and the diagram
 
-const CAPTIONS = { landscape: captions(CUES, 66), portrait: captions(CUES, 38) };
+// the title card already reads "gflow v0.115.0 is out", so its line is not captioned on screen (the .srt keeps it)
+const ON_SCREEN = CUES.filter((c) => c.id !== "a01");
+const CAPTIONS = { landscape: captions(ON_SCREEN, 66), portrait: captions(ON_SCREEN, 38) };
 
 const Captions: React.FC<{ o: Orientation }> = ({ o }) => {
   const frame = useCurrentFrame();
