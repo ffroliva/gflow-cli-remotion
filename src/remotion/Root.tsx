@@ -22,6 +22,8 @@ import {
 } from "./explainer/DirectLineExplainer";
 import { TOTAL_FRAMES } from "./explainer/timing";
 
+import { FlowAvatarTV, TOTAL_FRAMES as AVATAR_FRAMES } from "./flow-avatar/FlowAvatarTV";
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
@@ -94,6 +96,14 @@ export const RemotionRoot: React.FC = () => {
         height={SOCIAL.height}
         schema={directLineSchema}
         defaultProps={{ orientation: "portrait" as const, audio: true }}
+      />
+      <Composition
+        id="FlowAvatarTV"
+        component={FlowAvatarTV}
+        durationInFrames={AVATAR_FRAMES}
+        fps={24}
+        width={1920}
+        height={1080}
       />
     </>
   );
