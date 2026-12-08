@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as v0108 from "../src/remotion/explainer/timing";
 import * as v0111 from "../src/remotion/v0111/timing";
+import * as v0115 from "../src/remotion/v0115/timing";
 
 // YouTube ignores a chapter list unless every chapter is at least 10 s, so
 // short beats share a chapter with their neighbour.
@@ -36,6 +37,18 @@ const VIDEOS = {
       ["new", "What's new in gflow-cli v0.111"],
     ],
   },
+  // Its "better" and "cta" beats run under 10 s, so chapters start at lines.
+  v0115: {
+    name: "V0115Announcement",
+    out: "out/v0115",
+    timing: v0115,
+    chapters: [
+      ["title", "Your tools expect an OpenAI endpoint"],
+      ["a03", "gflow serve answers like OpenAI; gflow feedback drafts bug reports"],
+      ["a07", "Project titles without a browser; names checked early"],
+      ["a09", "Two bug fixes; how to upgrade"],
+    ],
+  },
 } as const;
 
 const { values } = parseArgs({
@@ -44,7 +57,13 @@ const { values } = parseArgs({
 const video = VIDEOS[values.video as keyof typeof VIDEOS];
 if (!video) throw new Error(`--video must be one of ${Object.keys(VIDEOS).join(", ")}`);
 const { CUES, FPS, TOTAL_FRAMES, captions, beatStart } = video.timing;
-const start = beatStart as (beat: string) => number;
+// A chapter key names a beat, or a line id when a beat is too short to stand alone.
+const start = (key: string): number => {
+  if (CUES.some((c) => c.beat === key)) return (beatStart as (beat: string) => number)(key);
+  const line = CUES.find((c) => c.id === key);
+  if (!line) throw new Error(`chapter key "${key}" is neither a beat nor a line`);
+  return line.from;
+};
 const out = values.out ?? video.out;
 mkdirSync(out, { recursive: true });
 
