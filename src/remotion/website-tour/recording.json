@@ -1,0 +1,36 @@
+{
+  "landing": {
+    "seconds": 17.39,
+    "clicks": [],
+    "cues": {
+      "play": 7.95,
+      "features": 11.14
+    }
+  },
+  "cookbook": {
+    "seconds": 5.54,
+    "clicks": [
+      0.95
+    ],
+    "cues": {}
+  },
+  "search": {
+    "seconds": 3.99,
+    "clicks": [
+      1.0
+    ],
+    "cues": {}
+  },
+  "mcp": {
+    "seconds": 6.99,
+    "clicks": [],
+    "cues": {}
+  },
+  "dark": {
+    "seconds": 6.68,
+    "clicks": [
+      4.85
+    ],
+    "cues": {}
+  }
+}

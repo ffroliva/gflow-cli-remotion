@@ -2,11 +2,7 @@ import { Composition } from "remotion";
 import { PromoMaster, promoMasterSchema } from "./promo/PromoMaster";
 import { PromoSocial, promoSocialSchema } from "./promo/PromoSocial";
 import { ReadmeLoop, readmeLoopSchema } from "./promo/ReadmeLoop";
-import {
-  Terminal,
-  terminalSchema,
-  terminalDuration,
-} from "./promo/Terminal";
+import { Terminal, terminalSchema, terminalDuration } from "./promo/Terminal";
 import {
   FPS,
   MASTER,
@@ -22,11 +18,40 @@ import {
 } from "./explainer/DirectLineExplainer";
 import { TOTAL_FRAMES } from "./explainer/timing";
 
-import { FlowAvatarTV, TOTAL_FRAMES as AVATAR_FRAMES } from "./flow-avatar/FlowAvatarTV";
+import {
+  FlowAvatarTV,
+  TOTAL_FRAMES as AVATAR_FRAMES,
+} from "./flow-avatar/FlowAvatarTV";
+
+import { WebsiteTour, WEBSITE_TOUR_FRAMES } from "./website-tour/WebsiteTour";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="WebsiteTour"
+        component={WebsiteTour}
+        durationInFrames={WEBSITE_TOUR_FRAMES}
+        fps={30}
+        width={1080}
+        height={1350}
+      />
+      <Composition
+        id="WebsiteTourVertical"
+        component={WebsiteTour}
+        durationInFrames={WEBSITE_TOUR_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="WebsiteTourLandscape"
+        component={WebsiteTour}
+        durationInFrames={WEBSITE_TOUR_FRAMES}
+        fps={30}
+        width={1920}
+        height={1080}
+      />
       <Composition
         id="PromoMaster"
         component={PromoMaster}
