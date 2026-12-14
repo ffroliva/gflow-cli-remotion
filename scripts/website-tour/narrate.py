@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -41,7 +42,7 @@ SHAPE = f"{TRIM},areverse,{TRIM},areverse,loudnorm=I=-15:TP=-1.5"
 
 def speak(text: str, target: Path) -> None:
     with tempfile.TemporaryDirectory() as scratch:
-        take = Path(scratch) / "take.wav"
+        take, shaped = Path(scratch) / "take.wav", Path(scratch) / "shaped.mp3"
         subprocess.run(
             ["gflow", "voice", "tts", text, "--provider", "gemini",
              "--voice", VOICE, "--out-file", str(take)],
@@ -50,9 +51,10 @@ def speak(text: str, target: Path) -> None:
         )  # fmt: skip
         subprocess.run(
             ["ffmpeg", "-y", "-v", "error", "-i", str(take), "-af", SHAPE,
-             "-ar", "48000", "-b:a", "160k", str(target)],
+             "-ar", "48000", "-b:a", "160k", str(shaped)],
             check=True,
         )  # fmt: skip
+        shutil.move(shaped, target)  # a failed encode must not leave a file that looks done
 
 
 def length(path: Path) -> float:

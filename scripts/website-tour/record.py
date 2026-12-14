@@ -189,7 +189,7 @@ def take(page: Page, name: str, at_least: float):
     subprocess.run(
         ["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
          "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-crf", "17",
-         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(OUT / f"{name}.mp4")],
+         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(OUT / "frames" / f"{name}.mp4")],
         check=True,
     )  # fmt: skip
     start = shots[0][0]
@@ -274,6 +274,9 @@ def main() -> None:
             chapter(page)
             page.context.close()
         browser.close()
+    # clips and their timings change together, or not at all
+    for name in chapters:
+        (OUT / "frames" / f"{name}.mp4").replace(OUT / f"{name}.mp4")
     META.write_text(json.dumps(chapters, indent=2) + "\n", encoding="utf-8")
     shutil.rmtree(OUT / "frames", ignore_errors=True)
 
